@@ -73,33 +73,39 @@ function packing(){const s=new T.Group();
  // the spools: eight proteins in each
  const pg=new T.IcosahedronGeometry(1.95,3);{const p=pg.attributes.position;for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),k=1+fbm(v.x*.9,v.y*.9,v.z*.9)*.35;p.setXYZ(i,v.x*k,v.y*k,v.z*k)}pg.computeVertexNormals()}
  const pr=new T.InstancedMesh(pg,new T.MeshPhysicalMaterial({color:'#a9b7d6',roughness:.45,clearcoat:.4}),K*8);let c=0;for(const p of cen)for(let j=0;j<8;j++){const a=(j%4)/4*TAU+(j>3?.7:0);mt.compose(V(p.x+Math.cos(a)*1.5,p.y+Math.sin(a)*1.5,p.z+(j>3?1.25:-1.25)),new T.Quaternion().setFromEuler(new T.Euler(j,j*2,p.x)),V(.95,.95,.9));pr.setMatrixAt(c++,mt)}s.add(pr);
- return{g:s,spool:cen[4],line:V(3.5,13.4,0)}}
+ // places where an enzyme can cut: on the thread between two spools
+ const cuts=[2,3,4].map(i=>{const mid=cen[i].clone().add(cen[i+1]).multiplyScalar(.5);let b=null,bd=9e9;for(const [p] of at){const d=p.distanceTo(mid);if(d<bd){bd=d;b=p}}return b.clone()}),uX={value:cuts.map(p=>new T.Vector4(p.x,p.y,p.z,0))};
+ for(const q of new Set(s.children.slice(0,3).map(e=>e.material))){const mk=q.onBeforeCompile;q.onBeforeCompile=(e,g)=>{mk.call(q,e,g);e.uniforms.uX=uX;e.vertexShader='varying vec3 vP;\n'+e.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  vP=(instanceMatrix*vec4(position,1.)).xyz;
+  #else
+  vP=position;
+  #endif`);e.fragmentShader='uniform vec4 uX[3];varying vec3 vP;\n'+e.fragmentShader.replace('#include <color_fragment>','for(int i=0;i<3;i++)if(distance(vP,uX[i].xyz)<uX[i].w)discard;\n#include <color_fragment>')};q.customProgramCacheKey=()=>'cut'+q.type}
+ return{g:s,spool:cen[4],line:V(3.5,13.4,0),cuts,uX}}
+const SC=.0028,pack=cl=>{const p=cl.parts;if(!p.pk){const pk=p.pk=packing();pk.g.scale.setScalar(SC);pk.g.position.copy(p.front).add(V(-7*SC,0,0));p.th.add(pk.g)}return p.pk};
+const closeUp=(p,pk,w,c)=>{const dist=Math.max(w/2/c.aspect,w*.365)/Math.tan(Math.PI/12),o=clamp(Math.log(.75/w)/Math.log(.75/.29));p.open.value=o*1.1;pk.g.visible=o>0;p.s.fog.near=Math.min(45,dist*2.1);p.s.fog.far=Math.min(95,dist*7);return o};
+
 
 /* Right side, step 2: one unbroken zoom, from the cell into the nucleus and down to the DNA letters, and out again.
    The packed DNA really sits inside the thread; the surface of the thread gives way to it as the camera gets close. */
-export function dive(R,cl){const {s,cell,th,front,open,state}=cl.parts,pk=packing(),SC=.0028,mid=front.clone();pk.g.scale.setScalar(SC);pk.g.position.copy(front).add(V(-7*SC,0,0));th.add(pk.g);
+export function dive(R,cl){const {s,cell,state}=cl.parts,pk=pack(cl);
  const at=(x,y,z=0)=>pk.g.localToWorld(V(x,y,z)),W0=11.5,W1=.05,W2=.27,W3=4.4,ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k));
  const width=t=>t<7.5?ln(W0,W1,seg(t,.8,7.5)):t<9.6?W1:t<12.2?ln(W1,W2,seg(t,9.6,12.2)):t<14.2?W2:ln(W2,W3,seg(t,14.2,18));
- return{scene:s,update(t,c){state(t,{m:0,f:0,b:0,spin:0});const w=width(t),dist=Math.max(w/2/c.aspect,w*.365)/Math.tan(Math.PI/12),o=clamp(Math.log(.75/w)/Math.log(.75/.29));open.value=o*1.1;pk.g.visible=o>0;s.fog.near=Math.min(45,dist*2.1);s.fog.far=Math.min(95,dist*7)},
+ return{scene:s,update(t,c){state(t,{m:0,cut:0,sag:0,b:0,hue:0});for(const v of pk.uX.value)v.w=0;closeUp(cl.parts,pk,width(t),c)},
   cam(t){cell.updateMatrixWorld(true);const w=width(t),near=at(-62,-4),wide=at(7,0),p=near.lerp(wide,smooth(.07,.24,w)),k=(w-W1)/(W0-W1),h=t>14.2?0:k;p.lerp(V(-3.4,1.1,-1),h);if(t>14.2)p.lerp(cell.localToWorld(V(.35,.1,.45)),smooth(.5,W3,w));return{t:p.toArray(),d:[-.2+Math.sin(t*.16)*.12,-.12,1],w,h:w*.73,far:Math.max(40,w*20)}},
   labels:[{text:'Into the nucleus',pos:V(-6.3,4.2,0),to:V(-4.2,2.05,-.6),a:t=>seg(t,.1,.5)*(1-seg(t,1.8,2.3))},
    {text:'Two strands, joined by pairs of letters',pos:()=>at(-62,2.2),a:t=>seg(t,7.3,7.9)*(1-seg(t,9.5,9.9))},
-   {text:'Protein spool',pos:()=>at(14,-24),to:()=>at(...pk.spool.toArray()),a:t=>seg(t,11.8,12.4)*(1-seg(t,14.1,14.5))},{text:'One long, unbroken DNA thread',pos:()=>at(7,25),to:()=>at(...pk.line.toArray()),a:t=>seg(t,12.6,13.2)*(1-seg(t,14.1,14.5))},
+   {text:'Protein spool',pos:()=>at(14,-24),to:()=>at(...pk.spool.toArray()),a:t=>seg(t,11.8,12.4)*(1-seg(t,14.1,14.5))},{text:'A long, unbroken DNA thread',pos:()=>at(7,25),to:()=>at(...pk.line.toArray()),a:t=>seg(t,12.6,13.2)*(1-seg(t,14.1,14.5))},
    {text:'56 chromosomes, folded into the nucleus',pos:V(-3.25,3.15,-.9),to:V(-3.0,1.95,-.2),a:t=>seg(t,17.4,18)}]}}
 
-/* Right side, step 3: the whole genome as one line, which splits into its 28 chromosomes, and then the second copy of each.
-   The total and the average are real (Asian elephant); the sizes of the single chromosomes are only sketched. */
-export function split(R){const s=new T.Scene();s.background=new T.Color('#0f1d26');s.environment=R.env;s.environmentIntensity=.55;s.add(new T.HemisphereLight('#cfe6ff','#3a2a1c',.9));sun(s,'#ffeccc',2.6,[-5,8,10],9);
- const N=28,raw=Array.from({length:N},(_,i)=>Math.exp(-1.3*i/(N-1))),sum=raw.reduce((a,b)=>a+b),len=raw.map(v=>v/sum*3380),K=.014,LINE=12/3380,rad=.15,base=new T.Color(COL.mam),r=rand(5);let x=-6;
- const back=new T.Mesh(new T.PlaneGeometry(60,40),new T.MeshStandardMaterial({color:'#1a2c37',roughness:1}));back.position.z=-.9;back.receiveShadow=true;s.add(back);
- const ch=len.map((n,i)=>{const L=n*K,g=new T.CapsuleGeometry(rad,L-2*rad,10,20,24),p=g.attributes.position,w=(.3+r()*.25)*L-L/2;for(let k=0;k<p.count;k++){const y=p.getY(k),q=1-.3*Math.exp(-Math.pow((y-w)/.1,2))+.05*Math.sin(y*34+i);p.setX(k,p.getX(k)*q);p.setZ(k,p.getZ(k)*q)}g.computeVertexNormals(); // waist and bands
-  const hue=new T.Color().setHSL(.045+.075*((i*5)%7)/6,.8,.5+.1*((i*3)%4)/3),m=new T.MeshPhysicalMaterial({color:base,roughness:.45,clearcoat:.35,bumpMap:R.noise,bumpScale:1.5}),mk=()=>{const e=new T.Mesh(g,m);e.castShadow=e.receiveShadow=true;s.add(e);return e};
-  const at=V(x+n*LINE/2,0,0);x+=n*LINE;const row=i<14?0:1,col=i%14,to=V((col-6.5)*.9,(row?-3.15:.55)+L/2,0);return{m,hue,L,at,to,a:mk(),b:mk(),i}});
- return{scene:s,update(t){for(const c of ch){const k=seg(t,4.4+c.i*.05,6.1+c.i*.05),d=seg(t,9.4+c.i*.03,10.3+c.i*.03),gr=seg(t,.3+c.i*.045,.5+c.i*.045),f=LINE/K*1.06;
-   c.a.visible=gr>0;c.a.position.lerpVectors(c.at,c.to,k);c.a.position.z=Math.sin(Math.PI*k)*1.4;c.a.position.x-=d*.17;c.a.rotation.set(0,k*(Math.sin(t*.5+c.i)*.5),-Math.PI/2*(1-k));c.a.scale.set(lerp(.6,1,k),lerp(f*gr,1,k),lerp(.6,1,k));c.m.color.copy(base).lerp(c.hue,seg(t,3.6,4.8));
-   c.b.visible=d>0;c.b.position.copy(c.a.position);c.b.position.x+=d*.34;c.b.position.z+=Math.sin(Math.PI*d)*.5-.02;c.b.rotation.copy(c.a.rotation)}},
-  cam(t){const k=seg(t,4,6.5);return{t:[0,0,0],d:[Math.sin(t*.2)*.12,.05,1],w:lerp(12.8,13.2,k),h:lerp(5,8.6,k),far:120}},
-  labels:[{text:'The whole genome: about 3.4 billion letters',pos:V(0,1.3,0),to:V(0,.1,0),a:t=>seg(t,1.7,2.3)*(1-seg(t,4.2,4.7))},{text:'28 chromosomes of about 120 million letters',pos:V(0,-.55,0),a:t=>seg(t,7,7.6)*(1-seg(t,9.2,9.6))},{text:'Two copies of each in every cell, so 56',pos:V(0,-.55,0),a:t=>seg(t,11.2,11.8)}]}}
+/* The enzymes at work: zoom in to the thread, where cuts open small gaps between the spools, and out again. Then the tangle sags as one. */
+export function snip(R,cl){const {s,cell,state,eg}=cl.parts,pk=pack(cl),em=new T.MeshPhysicalMaterial({color:'#bfe08a',roughness:.45,clearcoat:.3}),W0=11.5,W1=.17,CT=[5.4,6.3,7.2];
+ const ez=pk.cuts.map((c,i)=>{const e=new T.Mesh(eg,em);e.scale.setScalar(13);pk.g.add(e);return{e,c,off:V([-9,4,12][i],[17,-19,16][i],8)}});
+ const at=(x,y,z=0)=>pk.g.localToWorld(V(x,y,z)),ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k)),width=t=>t<9.4?ln(W0,W1,seg(t,.6,4.4)):ln(W1,W0,seg(t,9.4,12.4)),mid=pk.cuts[1];
+ return{scene:s,update(t,c){const w=width(t);state(t,{cut:seg(t,9.8,12.3),sag:seg(t,12.4,15.4),b:0,e:clamp((w-3)/5)*(1-seg(t,13,15))});const o=closeUp(cl.parts,pk,w,c);
+   ez.forEach(({e,c,off},i)=>{const q=CT[i],near=seg(t,q-1.5,q-.2)*(1-seg(t,q+.35,q+1.8));pk.uX.value[i].w=1.6*seg(t,q-.1,q+.5);e.visible=o>0;e.position.copy(c).addScaledVector(off,1-near).add(V(0,off.y>0?2.2:-2.2,1.2));e.rotation.set(t*.5+i,t*.4,i*2)})},
+  cam(t){cell.updateMatrixWorld(true);const w=width(t),p=at(mid.x,mid.y).lerp(V(-3.4,1.1,-1),(w-W1)/(W0-W1));return{t:p.toArray(),d:[-.22+Math.sin(t*.16)*.16,-.16+Math.sin(t*.13)*.08,1],w,h:w*.73,far:Math.max(40,w*20)}},
+  labels:[{text:'An enzyme cuts between the spools',pos:()=>at(mid.x,mid.y+19),to:()=>ez[1].e.getWorldPosition(V()),a:t=>seg(t,4.6,5.2)*(1-seg(t,7,7.4))},{text:'The cut ends stay close together',pos:()=>at(mid.x,mid.y+19),to:()=>at(mid.x,mid.y),a:t=>seg(t,7.7,8.3)*(1-seg(t,9.5,9.9))},{text:'The whole tangle sags as one',pos:V(-3.4,4.3,0),a:t=>seg(t,12.6,13.3)}]}}
 
 /* Right side, step 5: one piece of DNA on the mineral through 40,000 years. */
 export const YEARS=40000,A0=1.2,A1=13;export const yearsAgo=t=>YEARS*(1-Math.pow(clamp((t-A0)/(A1-A0)),1.5));
@@ -109,11 +115,11 @@ export function ages(R){
  for(let i=0;i<2300;i++){const x=(r()-.5)*120,z=-50+r()*86;o.position.set(x,h(x,z)-r()*.9,z);o.rotation.set((r()-.5)*.8,r()*TAU,(r()-.5)*.8);o.scale.setScalar(.6+r()*.9);o.updateMatrix();pl.setMatrixAt(i,o.matrix)}s.add(pl);const fl=new T.Mesh(new T.PlaneGeometry(200,120),std('#6b5030'));fl.rotation.x=-Math.PI/2;fl.position.y=-4.6;fl.receiveShadow=true;s.add(fl);
  // a 130-letter piece that falls apart; most breaks come early
  const hm=helixMaterial(),cut=[[34,A0+.9],[78,A0+1.7],[107,A0+2.6]],len=[34,44,29,23],bad=[[1,7],[0,42],[1,27],[2,21]],when=[[4.3,11.4],[6.2,8],[5.2,9.6],[7.3,12.1]];let st=0;
- const ps=len.map((n,i)=>{const g=new T.Group(),mk=d=>{const e=new T.Mesh(helixGeometry(n,COL.mam,d,{rad:6,tr:.24}),hm);e.castShadow=e.receiveShadow=true;g.add(e);return e},v=[mk([]),mk([bad[i][0]]),mk(bad[i])];const x=(st+n/2-65)*.34;st+=n;s.add(g);const off=[[-3.4,.1,.9,.2],[-1.0,.2,-1.2,-.12],[1.5,.1,1.4,.16],[4.2,0,-.6,-.3]][i];return{g,v,x,off,free:[cut[i-1]?.[1],cut[i]?.[1]].filter(Boolean),when:when[i]}});
+ const ps=len.map((n,i)=>{const g=new T.Group(),mk=d=>{const e=new T.Mesh(helixGeometry(n,COL.mam,d,{rad:6,tr:.24}),hm);e.castShadow=e.receiveShadow=true;g.add(e);return e},v=[mk([]),mk([bad[i][0]]),mk(bad[i])];const x=(st+n/2-65)*.34;st+=n;s.add(g);const off=[[-1.3,0,0,.03],[-.45,0,.12,-.02],[.4,0,-.1,.03],[1.25,0,.08,-.03]][i];return{g,v,x,off,free:[cut[i-1]?.[1],cut[i]?.[1]].filter(Boolean),when:when[i]}});
  // water: one oxygen and two hydrogens
  const W=R.hi?150:100,ox=new T.InstancedMesh(new T.SphereGeometry(.17,12,8),new T.MeshPhysicalMaterial({color:'#e2574c',roughness:.3,clearcoat:.6}),W),hy=new T.InstancedMesh(new T.SphereGeometry(.11,10,8),new T.MeshPhysicalMaterial({color:'#f4f8fa',roughness:.3}),W*2),sd=Array.from({length:W},()=>[(r()-.5)*52,-.8+r()*9,-9+r()*18,r()*TAU,r()*TAU,.6+r()]),q=V();ox.frustumCulled=hy.frustumCulled=false;s.add(ox,hy);
  return{scene:s,update(t,c){const far=Math.max(24,52/c.aspect)/2/Math.tan(Math.PI/12);s.fog.near=far+12;s.fog.far=far+75;const cold=seg(t,A0+2,A0+4.5);ice.intensity=60*cold;const T0=t<A0+2?t:A0+2+(t-A0-2)*lerp(1,.25,cold);
-   for(const p of ps){const k=Math.max(...p.free.map(f=>seg(t,f,f+1.3)));const e=seg(t,Math.min(...p.free),Math.min(...p.free)+.8)*.5+.5*k;p.g.position.set(p.x+p.off[0]*e,1+p.off[1]*e+Math.sin(t*.5+p.x)*.05,p.off[2]*e);p.g.rotation.set(0,p.off[3]*e,0);const b=(t>p.when[0])+(t>p.when[1]);p.v.forEach((m,i)=>m.visible=i==b);const f=Math.min(...p.when.map(w=>t>w?t-w:9));p.g.scale.setScalar(1+.06*Math.exp(-f*4))}
+   for(const p of ps){const k=Math.max(...p.free.map(f=>seg(t,f,f+1.3)));const e=seg(t,Math.min(...p.free),Math.min(...p.free)+.8)*.5+.5*k;const bend=.0045*seg(t,A0+1,A1);p.g.position.set(p.x+p.off[0]*e,1,p.off[2]*e+bend*p.x*p.x);p.g.rotation.set(0,p.off[3]*e-Math.atan(2*bend*p.x),0);const b=(t>p.when[0])+(t>p.when[1]);p.v.forEach((m,i)=>m.visible=i==b);const f=Math.min(...p.when.map(w=>t>w?t-w:9));p.g.scale.setScalar(1+.06*Math.exp(-f*4))}
    sd.forEach((a,i)=>{const w=T0*a[5];q.set(a[0]+Math.sin(w*1.3+a[3])*1.2,a[1]+Math.sin(w*1.7+a[4])*.8,a[2]+Math.cos(w*1.1+a[3])*1.2);if(Math.hypot(q.y-1,q.z)<1.6)q.y+=2.4;o.position.copy(q);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();ox.setMatrixAt(i,o.matrix);for(const e of [0,1]){const an=w*2+a[4]+e*1.82;o.position.set(q.x+Math.cos(an)*.2,q.y+Math.sin(an)*.2,q.z+Math.sin(a[3])*.05);o.updateMatrix();hy.setMatrixAt(i*2+e,o.matrix)}});ox.instanceMatrix.needsUpdate=hy.instanceMatrix.needsUpdate=true},
   cam(t){return{t:[.3,.9,0],d:[Math.sin(t*.17)*.25,.75,1],w:52,h:24,far:500}},
   labels:[{live:t=>`Average length: about ${(n=>n>100?Math.round(n/10)*10:Math.round(n/5)*5)(55+245*Math.exp(-14*(1-yearsAgo(t)/YEARS)))} letters`,pos:V(0,0,0),bottom:14,a:t=>seg(t,.3,.9)},{text:'Water breaks the DNA, mostly early on',pos:V(0,6.6,0),a:t=>seg(t,A0+.8,A0+1.5)*(1-seg(t,A0+4,A0+4.6))},{text:'In the cold, letters change slowly (red)',pos:V(0,6.6,0),a:t=>seg(t,A0+4.8,A0+5.5)}]}}
