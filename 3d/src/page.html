@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>From mammoth to genome in 3D</title>
+<style>
+:root{--bg:#0c171e;--panel:#ffffff;--ink:#14242e;--soft:#4a606d;--line:#c9d6dd;--btn:#14242e;--btnink:#fff}
+@media (prefers-color-scheme:dark){:root{--panel:#13222b;--ink:#eef5f8;--soft:#a9bfca;--line:#2b414d;--btn:#eef5f8;--btnink:#0c171e}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fade{position:absolute;inset:0;background:#0c171e;pointer-events:none;display:flex;align-items:center;justify-content:center;color:#eef5f8;text-align:center;padding:20px}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels div{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;font-size:16px;line-height:1.2;color:#fff;padding:5px 11px;border-radius:14px;background:rgba(8,18,25,.78);will-change:transform}
+#labels div.plain{background:none;padding:0;text-shadow:0 1px 4px #000}
+#hud{position:absolute;inset:12px 0 0;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:0 12px}
+#pill{background:#eef5f8;color:#0c171e;font-weight:600;font-size:16px;padding:5px 14px;border-radius:16px;text-align:center;opacity:0}
+#read{font:700 19px/1.35 ui-monospace,Consolas,monospace;display:flex;flex-wrap:wrap;justify-content:center;max-width:620px;background:rgba(8,18,25,.78);border-radius:12px;padding:6px 10px}
+#read{position:absolute;bottom:12px}#read:empty{display:none}#read b{width:20px;text-align:center;border-radius:4px}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:14px 18px calc(12px + env(safe-area-inset-bottom))}
+#text{min-height:166px}
+h1{font-size:23px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+p{margin:0;color:var(--soft);max-width:66ch}
+#legend{display:flex;flex-wrap:wrap;gap:4px 16px;min-height:52px;align-content:flex-start;margin:8px 0;font-size:16px}
+#legend span{display:inline-flex;align-items:center;gap:7px}
+#legend i{width:20px;height:10px;border-radius:5px;display:inline-block}
+#legend i.dot{width:12px;height:12px;border-radius:50%}
+#legend i.ring{width:13px;height:13px;border-radius:50%;background:none!important;border:3px solid var(--ink)}
+#legend i.gap{border:2px dashed var(--soft);background:none!important}
+nav{display:flex;gap:10px;align-items:center}
+button{font-family:inherit;font-size:18px;font-weight:600;line-height:1;min-height:48px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid #e8963a;outline-offset:2px}
+#next{background:var(--btn);color:var(--btnink);border-color:var(--btn);margin-left:auto;min-width:88px}
+button:disabled{opacity:.35;cursor:default}
+#count{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:420px){nav{gap:8px}button{padding:0 13px}}
+@media (orientation:landscape) and (max-height:560px){
+ #app{flex-direction:row}#panel{width:330px;border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
+ #text{min-height:0}h1{font-size:20px}p{font-size:16px}#legend{margin:8px 0 auto}button{padding:0 10px}#next{min-width:70px}}
+@media (min-width:900px) and (min-height:561px){#panel{padding:18px 40px}h1{font-size:30px}p{font-size:21px}#text{min-height:104px}#legend{font-size:18px;min-height:30px}#labels div,#pill{font-size:19px}#read{font-size:23px;max-width:900px}#read b{width:25px}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="stage"><canvas id="c" role="img" aria-label="3D animation of the current step"></canvas><div id="labels" aria-hidden="true"></div><div id="hud" aria-hidden="true"><div id="pill"></div><div id="read"></div></div><div id="fade">Loading the 3D models</div></div>
+ <section id="panel" aria-label="Current step">
+  <div id="text" aria-live="polite"><h1 id="h"></h1><p id="p"></p></div>
+  <div id="legend"></div>
+  <nav><button id="prev">Back</button><button id="again">Replay</button><span id="count"></span><button id="next">Next</button></nav>
+ </section>
+</div>
+<script>/*CODE*/</script>
+</body>
+</html>

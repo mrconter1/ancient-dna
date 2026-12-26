@@ -4,4 +4,10 @@
 
 The DNA sequence is invented. Piece lengths (28 to 130 letters for the mammoth) and the damage at the ends of the pieces are approximate, modelled on typical ancient DNA. The mix of mammoth and bacteria is illustrative. Tagging and copying the DNA are left out on purpose.
 
-This is the 2D version; a 3D version may follow.
+## 3D version
+
+`mammoth-dna-3d.html`: the same story in ten steps in 3D, with an extra step that shows the inside of the tooth. One file, works offline. Drag to look around; move with the buttons or the arrow keys.
+
+To rebuild it: `cd 3d`, `npm install`, `npm run build`. The code is in `3d/src`, and it uses the same simulated DNA as the 2D version.
+
+The skeleton is a scan of a real woolly mammoth, and the tooth is a scan of an Asian elephant molar, used as a stand-in for a mammoth tooth. Both come from the Smithsonian Institution's National Museum of Natural History (3d.si.edu), listed as CC0 for the mammoth; check the tooth's terms on its page before publishing the file. The living mammoth is modelled in code around the skeleton's proportions. The inside of the tooth is partly inferred and not to scale. The DNA helices have true proportions, but in the tube they are drawn enormously enlarged.
