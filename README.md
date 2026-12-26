@@ -6,7 +6,9 @@ The DNA sequence is invented. Piece lengths (28 to 130 letters for the mammoth) 
 
 ## 3D version
 
-`mammoth-dna-3d.html`: the same story in ten steps in 3D, with an extra step that shows the inside of the tooth. One file, works offline. Drag to look around; move with the buttons or the arrow keys.
+`mammoth-dna-3d.html`: the same story in 3D, starting with the living mammoth. The first part is a split view: the mammoth walks, dies, is buried and becomes a skeleton, while a close-up of its tooth shows what happens to the cells, the DNA and the bacteria. After that come the steps from the find to the genome. One file, works offline. Drag to look around; move with the buttons or the arrow keys, and press F for full screen.
+
+The date of about 40,000 years ago is an example. The times after death and the piece lengths right after the enzymes are approximate; the final average of 55 letters was measured in the Oimyakon mammoth (Palkopoulou 2015).
 
 To rebuild it: `cd 3d`, `npm install`, `npm run build`. The code is in `3d/src`, and it uses the same simulated DNA as the 2D version.
 

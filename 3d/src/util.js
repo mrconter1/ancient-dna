@@ -41,8 +41,9 @@ export function dots(count,fn,{color='#fff',size=2,opacity=.8,blend=T.NormalBlen
  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:blend,uniforms:{uS:{value:size},uO:{value:opacity},uH:{value:500},uV:{value:V()},uB:{value:V(0,0,0)},uMin:{value:V()}},
   vertexShader:`attribute vec3 aCol;varying vec3 vC;uniform float uS,uH;uniform vec3 uV,uB,uMin;void main(){vC=aCol;vec3 p=position+uV;if(uB.x>0.)p=uMin+mod(p-uMin,uB);vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=max(1.5,uS*uH*projectionMatrix[1][1]*.5/max(.001,-q.z));}`,
   fragmentShader:`varying vec3 vC;uniform float uO;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(vC,uO*(1.-d*d));}`});
- const o=new T.Points(g,m);o.frustumCulled=false;o.onBeforeRender=(r)=>{m.uniforms.uH.value=r.domElement.height};return o}
+ const o=new T.Points(g,m);o.frustumCulled=false;o.onBeforeRender=(r)=>{m.uniforms.uH.value=r.getCurrentViewport(VP).w};return o}
 export function backdrop(top,mid,bot,r=400){const m=new T.Mesh(new T.SphereGeometry(r,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new T.Color(top)},b:{value:new T.Color(mid)},c:{value:new T.Color(bot)}},
  vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;uniform vec3 a,b,c;void main(){vec3 k=h>0.?mix(b,a,pow(min(1.,h*1.6),.7)):mix(b,c,pow(min(1.,-h*2.),.7));gl_FragColor=vec4(k,1.);\n#include <colorspace_fragment>\n}'}));m.renderOrder=-10;m.frustumCulled=false;return m}
 export function sun(scene,color,i,pos,ext,size=2048){const l=new T.DirectionalLight(color,i);l.position.set(...pos);l.castShadow=true;l.shadow.mapSize.set(size,size);const c=l.shadow.camera;c.left=c.bottom=-ext;c.right=c.top=ext;c.near=.01;c.far=l.position.length()*3;l.shadow.normalBias=ext*.004;l.shadow.bias=-.0005;scene.add(l,l.target);return l}
+const VP=new T.Vector4();
 export const rand=rng;

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>From mammoth to genome in 3D</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2310222c'/%3E%3Cg fill='none' stroke-width='2' stroke='%23f7d9b0'%3E%3Cpath d='M11 5.500h10M12 10h8M12 22h8M11 26.500h10'/%3E%3C/g%3E%3Cg fill='none' stroke-width='3.400' stroke-linecap='round'%3E%3Cpath d='M9 3c0 9 14 17 14 26' stroke='%23b4560f'/%3E%3Cpath d='M23 3c0 9-14 17-14 26' stroke='%23e8963a'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{--bg:#0c171e;--panel:#ffffff;--ink:#14242e;--soft:#4a606d;--line:#c9d6dd;--btn:#14242e;--btnink:#fff}
 @media (prefers-color-scheme:dark){:root{--panel:#13222b;--ink:#eef5f8;--soft:#a9bfca;--line:#2b414d;--btn:#eef5f8;--btnink:#0c171e}}
@@ -14,13 +15,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #stage:active{cursor:grabbing}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fade{position:absolute;inset:0;background:#0c171e;pointer-events:none;display:flex;align-items:center;justify-content:center;color:#eef5f8;text-align:center;padding:20px}
+.old{position:absolute;left:0;top:0;overflow:hidden;pointer-events:none}.old canvas{position:absolute;inset:0;width:100%;height:100%}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#labels div{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;font-size:16px;line-height:1.2;color:#fff;padding:5px 11px;border-radius:14px;background:rgba(8,18,25,.78);will-change:transform}
+#labels div{position:absolute;left:0;top:0;width:max-content;text-align:center;font-weight:600;font-size:16px;line-height:1.2;color:#fff;padding:5px 11px;border-radius:14px;background:rgba(8,18,25,.78);will-change:transform}
+#labels.small div{font-size:13px;padding:3px 8px}
 #labels div.plain{background:none;padding:0;text-shadow:0 1px 4px #000}
 #hud{position:absolute;inset:12px 0 0;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:0 12px}
 #pill{background:#eef5f8;color:#0c171e;font-weight:600;font-size:16px;padding:5px 14px;border-radius:16px;text-align:center;opacity:0}
 #read{font:700 19px/1.35 ui-monospace,Consolas,monospace;display:flex;flex-wrap:wrap;justify-content:center;max-width:620px;background:rgba(8,18,25,.78);border-radius:12px;padding:6px 10px}
 #read{position:absolute;bottom:12px}#read:empty{display:none}#read b{width:20px;text-align:center;border-radius:4px}
+#time{position:absolute;inset:0 0 auto;height:78px;background:#0c171e;color:#eef5f8;padding:7px 0 0;text-align:center;pointer-events:none}
+#time[hidden]{display:none}#when{font-size:20px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+#track{position:absolute;left:10%;right:10%;top:41px;height:4px;border-radius:2px;background:#3a5261}
+#mark{position:absolute;top:36px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#e8963a;border:2px solid #fff}
+#ticks{position:absolute;inset:52px 0 auto;display:flex}#ticks span{width:20%;font-size:15px;line-height:1.3;color:#a9bfca}#ticks .on{color:#fff;font-weight:700}
+#wire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#fff;stroke-width:2}#wire line{opacity:.45;stroke-width:1.5}
+#lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lead line{stroke:#fff;stroke-width:2.5;filter:drop-shadow(0 0 2px #000)}#lead circle{fill:#fff;stroke:#0c171e;stroke-width:1.5}
 #panel{background:var(--panel);border-top:1px solid var(--line);padding:14px 18px calc(12px + env(safe-area-inset-bottom))}
 #text{min-height:166px}
 h1{font-size:23px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
@@ -41,12 +51,12 @@ button:disabled{opacity:.35;cursor:default}
 @media (orientation:landscape) and (max-height:560px){
  #app{flex-direction:row}#panel{width:330px;border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
  #text{min-height:0}h1{font-size:20px}p{font-size:16px}#legend{margin:8px 0 auto}button{padding:0 10px}#next{min-width:70px}}
-@media (min-width:900px) and (min-height:561px){#panel{padding:18px 40px}h1{font-size:30px}p{font-size:21px}#text{min-height:104px}#legend{font-size:18px;min-height:30px}#labels div,#pill{font-size:19px}#read{font-size:23px;max-width:900px}#read b{width:25px}}
+@media (min-width:900px) and (min-height:561px){#panel{padding:18px 40px}h1{font-size:30px}p{font-size:21px;max-width:92ch}#text{min-height:104px}#legend{font-size:18px;min-height:30px}#labels div,#pill{font-size:19px}#read{font-size:23px;max-width:900px}#read b{width:25px}}
 </style>
 </head>
 <body>
 <div id="app">
- <div id="stage"><canvas id="c" role="img" aria-label="3D animation of the current step"></canvas><div id="labels" aria-hidden="true"></div><div id="hud" aria-hidden="true"><div id="pill"></div><div id="read"></div></div><div id="fade">Loading the 3D models</div></div>
+ <div id="stage"><canvas id="c" role="img" aria-label="3D animation of the current step"></canvas><svg id="lead" aria-hidden="true"></svg><div id="labels" aria-hidden="true"></div><div id="hud" aria-hidden="true"><div id="pill"></div><div id="read"></div></div><svg id="wire" aria-hidden="true"><circle/><line/><line/></svg><div id="time" aria-hidden="true" hidden><div id="when"></div><div id="track"></div><div id="mark"></div><div id="ticks"><span>Alive</span><span>Dies</span><span>Buried</span><span>Frozen</span><span>Found</span></div></div><div id="fade">Loading the 3D models</div></div>
  <section id="panel" aria-label="Current step">
   <div id="text" aria-live="polite"><h1 id="h"></h1><p id="p"></p></div>
   <div id="legend"></div>
