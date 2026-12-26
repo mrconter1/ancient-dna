@@ -4,7 +4,7 @@ An animated 3D slide show in two parts. The first part shows how ancient DNA bre
 
 ### [▶ Open the slide show](https://mrconter1.github.io/ancient-dna/mammoth-dna-3d.html)
 
-It runs in the browser on a computer or a phone. Move with the arrow keys or the buttons, drag to look around, and press F for full screen.
+It runs in the browser on a computer or a phone. Move with the arrow keys or the buttons, drag to look around, and press F for full screen. The address ends with the slide number, so you can link straight to one, for example [the start of the thought experiment](https://mrconter1.github.io/ancient-dna/mammoth-dna-3d.html#21).
 
 ![A mammoth skeleton passes through a scanner frame, and coloured dots mark the DNA found in the bones and the soil](docs/scanner.jpg)
 
@@ -12,13 +12,16 @@ It runs in the browser on a computer or a phone. Move with the arrow keys or the
 
 Today, a little bone or tooth is ground to powder. The short DNA pieces float free, are read, and are fitted against the genome of a living relative. It works, but grinding throws away one kind of information, which is **where every piece lay**.
 
-The core of the idea is this: **if piece A and piece B lie fairly close to each other again and again, in billions of cells, they were probably joined.** The letters are used in the same way as today. What is new is the position and the rotation of each piece, and that every cell is used instead of a small sample.
+The core of the idea is this: **if piece A and piece B lie fairly close to each other again and again, in billions of cells, they were probably joined.** The letters are used in the same way as today. So are the overlaps between fragments that broke at different places. What is new is the spatial data, which means the position and orientation of each fragment. It does not necessarily need higher coverage.
 
-| What you know about each piece | Today | In this idea |
+| What you have | Today | In this idea |
 |---|---|---|
-| Its letters, about 55 on average in one real mammoth | Yes | Yes |
-| Where it lay | No | Yes |
-| Which way it was turned | No | Yes |
+| The letters of each fragment, about 55 on average in one real mammoth | Yes | Yes |
+| Overlapping fragments that cover the genome many times (coverage) | Yes, in well preserved samples | Yes, not necessarily more |
+| The position of each fragment in 3D | No | Yes |
+| The orientation of each fragment in 3D | No | Yes |
+
+![Today and the idea side by side. Both have overlapping fragments, and only the idea also has the position and direction of each fragment](docs/compare.jpg)
 
 So imagine a magical scanner. Nothing like it exists. The premises are:
 
@@ -31,9 +34,9 @@ Could the full genome then be put together, including the long repeated stretche
 
 ## How it would work
 
-| The scan zooms in to every single piece | The same stretch of DNA in five cells |
+| The scan zooms in to every single piece | Five groups that may be the same part of the genome |
 |---|---|
-| ![Short coloured pieces of DNA lying in a tangle on a bone, with one piece pointed out](docs/pieces.jpg) | ![Five copies of the same looping DNA stretch, each broken and bent differently, with a ring around the same two neighbouring pieces in every copy](docs/five-cells.jpg) |
+| ![Short coloured pieces of DNA lying in a tangle on a bone, with one piece pointed out](docs/pieces.jpg) | ![Five groups of DNA pieces with a similar looping shape, each inside its own ring and each broken and bent differently](docs/five-cells.jpg) |
 | **Very many cells hold the same stretch** | **Laid on top of each other, the signal appears** |
 | ![A dark space filled with thousands of small coloured copies](docs/many-cells.jpg) | ![A blurred coloured band with one clear DNA thread through its middle](docs/signal.jpg) |
 

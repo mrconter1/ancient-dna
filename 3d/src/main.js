@@ -6,7 +6,7 @@ import {V,clamp,lerp,noiseTexture,COL,BASE} from './util.js';
 import {dig,cells,grind,dissolve} from './scenes1.js';
 import {mammothSide,dive,snip,unspool,ages,yearsAgo} from './scenes0.js';
 import {mixture,reader,match,vote,genome,MATCH_END,READ_END,VOTE0} from './scenes2.js';
-import {today,scan,fiveCells,manyCells,whole} from './scenes3.js';
+import {today,scan,fiveCells,manyCells,compare} from './scenes3.js';
 const $=id=>document.getElementById(id),stage=$('stage'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const M=['mam','Mammoth'],B=['bac','Bacteria'],O=['oth','Other life'],X=['dmg','Damaged letter','dot'],F=['ink','Arrived flipped','ring'],E=['ele','Elephant'],Q=['diff','Real mammoth difference'],K=['','One colour for each kind of chromosome','many'],N=['','Colour shows the order along the DNA','many'],L=[...'ACGT'].map(c=>[c,c,'dot']),G=['gap','Nothing survived','gap'];
 let digs;const dg=R=>digs||(digs=dig(R));
@@ -36,9 +36,9 @@ const S=[
  // The second part: a thought experiment by Rasmus
  [today,'This is how it is done today','You get the letters of many short pieces, about 55 letters long on average in one real mammoth, broken at random places. But grinding throws away where each piece lay and which way it was turned.',9,[N]],
  [scan,'What if nothing had to be ground up?','Imagine a magical scanner. It scans every cell, knows exactly how every piece of DNA lies and reads all its letters, and the computer has no limits. Nothing like it exists.',15,[N]],
- [fiveCells,'Every cell holds the same DNA','This is one short stretch, taken from five cells. Each copy is broken, bent and has lost pieces in its own way. The rings mark the same two neighbours, which still lie close in all five.',8,[N]],
- [manyCells,'With very many cells, a clear signal appears','If two pieces lie fairly close to each other again and again, in billions of cells, they were probably joined. What is random in each cell cancels out. This is a small simulation of an example shape.',14.5,[N]],
- [whole,'In theory, the whole genome comes out','The same is done for every stretch, with both the copy from the mother and the copy from the father. It fails if a part is gone from every cell, or if the pieces are fully mixed in nearly all of them.',10.5,[K]]];
+ [fiveCells,'The same part turns up again and again','Each ring holds pieces that may be the same part of the genome, found in five different cells. Each group is broken, bent and incomplete in its own way, but they look alike.',7,[N]],
+ [manyCells,'With very many cells, a clear signal appears','If two pieces lie fairly close to each other again and again, in billions of cells, they were probably joined. In theory, that rebuilds the whole genome. This is a small simulation of an example shape.',14.5,[N]],
+ [compare,'What is new is where each fragment lay','Today, the genome is covered many times over by overlapping fragments, cut at different places. This idea keeps that and adds the position and orientation of each fragment. It does not necessarily need higher coverage.',8,[N]]];
 let R,ren,cam,cur=0,t=0,last=0,frozen=false,ready=false,W=1,H=1,built=[],yaw=0,pitch=0,drag=null,pr=1,slow=0,fast=0;
 const lab=$('labels'),pill=$('pill'),read=$('read'),fade=$('fade'),tline=$('time'),wire=$('wire'),lead=$('lead');let nodes=[],leads=[],focus=0;
 const panes=o=>o.split||[o],labelsOf=o=>panes(o).flatMap((p,i)=>(p.labels||[]).map(l=>({l,i})));
@@ -58,7 +58,9 @@ function glide(q,f,a){if(!f||!f.q)return q;const D=GLIDE+.3*Math.max(0,Math.abs(
  // move the point looked at in step with the zoom, so that a zoom out does not swing sideways
  const s=g(f.q.w,q.w),z=Math.abs(Math.log(q.w/f.q.w))>.05?(s-f.q.w)/(q.w-f.q.w):k;return{t:f.q.t.map((v,i)=>lerp(v,q.t[i],z)),d:m(n(f.q.d),n(q.d)),w:s,h:g(f.q.h,q.h),far:Math.max(q.far||0,f.q.far||0)}}
 function get(i){return built[i]||(built[i]=S[i][0](R))}
-function show(i){leave(cur==0&&i==1);cur=clamp(i,0,S.length-1);const s=S[cur];t=still?s[3]:0;yaw=pitch=0;$('h').textContent=s[1];$('p').textContent=s[2];$('count').textContent=`${cur+1} of ${S.length}`;$('prev').disabled=cur==0;$('next').disabled=cur==S.length-1;
+// The address ends with the number of the slide, so a reload or a link opens the same one.
+const fromHash=()=>clamp((parseInt(location.hash.slice(1),10)||1)-1,0,S.length-1);addEventListener('hashchange',()=>{if(fromHash()!=cur)show(fromHash())});
+function show(i){leave(cur==0&&i==1);cur=clamp(i,0,S.length-1);const s=S[cur];t=still?s[3]:0;yaw=pitch=0;$('h').textContent=s[1];$('p').textContent=s[2];$('count').textContent=`${cur+1} of ${S.length}`;if(location.hash!='#'+(cur+1))history.replaceState(null,'','#'+(cur+1));$('prev').disabled=cur==0;$('next').disabled=cur==S.length-1;
  $('legend').replaceChildren(...s[4].map(([c,n,k])=>{const e=document.createElement('span'),b=document.createElement('i');if(k)b.className=k;b.style.background=COL[c]||BASE[c]||'';b.setAttribute('aria-hidden','true');e.append(b,n);return e}));
  if(!ready)return;fade.textContent='';const o=get(cur);tline.hidden=!o.split;wire.style.display=o.split?'':'none';focus=o.split?1:0;nodes=labelsOf(o).map(({l})=>{const d=document.createElement('div');d.textContent=l.text||'';if(l.plain)d.className='plain';return d});lab.replaceChildren(...nodes);const NS='http://www.w3.org/2000/svg';leads=labelsOf(o).map(({l})=>{if(!l.to)return null;const g=document.createElementNS(NS,'g');g.append(document.createElementNS(NS,'line'),document.createElementNS(NS,'circle'));g.lastChild.setAttribute('r',4.5);return g});lead.replaceChildren(...leads.filter(Boolean));read.replaceChildren();pill.textContent='';size();draw();
  clearTimeout(show.h);show.h=setTimeout(()=>{if(cur+1<S.length&&!built[cur+1]){for(const n of panes(get(cur+1))){n.update(0,ctx());ren.compile(n.scene,cam)}draw()}},1500)}
@@ -86,7 +88,7 @@ $('next').onclick=()=>show(cur+1);$('prev').onclick=()=>show(cur-1);$('again').o
 addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(['ArrowRight','PageDown'].includes(e.key))show(cur+1);else if(['ArrowLeft','PageUp'].includes(e.key))show(cur-1);else if(e.key=='r')show(cur);else if(e.key.toLowerCase()=='f'&&!e.repeat)full()});
 const full=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const o=ready&&get(cur);if(o&&o.split){const b=stage.getBoundingClientRect(),r=rects(o)[1],n=e.clientX-b.left>=r.x&&e.clientY-b.top>=r.y?1:0;if(n!=focus){focus=n;yaw=pitch=0}}drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)});stage.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;pitch=clamp(pitch+(e.clientY-drag[1])*.005,-1.2,1.2);drag=[e.clientX,e.clientY]});for(const n of ['pointerup','pointercancel'])stage.addEventListener(n,()=>drag=null);
-new ResizeObserver(()=>{size();draw()}).observe(stage);show(0);
+new ResizeObserver(()=>{size();draw()}).observe(stage);show(fromHash());
 window.__tick=(i,s)=>{frozen=false;show(i);frozen=true;t=s;if(old&&ghost(s)){old.remove();old=null}draw();ren.getContext().finish()};window.__freeze=(i,s)=>{frozen=true;if(old){old.remove();old=null}show(i);t=s;draw();ren.getContext().finish()};window.__ready=()=>ready;
 window.__fps=async(i,from,n=45)=>{frozen=true;show(i);const gl=ren.getContext(),px=new Uint8Array(4),a=[];for(let k=0;k<n;k++){t=from+k/30;const s=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);a.push(performance.now()-s)}a.sort((x,y)=>x-y);return{ms:+a[n>>1].toFixed(1),p95:+a[Math.floor(n*.95)].toFixed(1),calls:ren.info.render.calls,tris:ren.info.render.triangles,pr}};
 (async()=>{try{
@@ -95,5 +97,5 @@ window.__fps=async(i,from,n=45)=>{frozen=true;show(i);const gl=ren.getContext(),
  const pm=new T.PMREMGenerator(ren),env=pm.fromScene(new RoomEnvironment(),.04).texture,m=await loadModels();
  // turn the skeleton so that it stands on the ground facing +x, in metres
  const sg=m.skeleton.geometry;sg.applyMatrix4(new T.Matrix4().set(0,-.001,0,.6, 0,0,.001,1.722, -.001,0,0,.074, 0,0,0,1));sg.computeBoundingBox();const mg=m.molar.geometry;mg.applyMatrix4(new T.Matrix4().makeTranslation(-18,-7,-71));mg.applyMatrix4(new T.Matrix4().makeScale(.1,.1,.1));
- const mm=m.molar.material;mm.metalness=0;mm.roughness=.5;mm.aoMapIntensity=.8;R={env,noise:noiseTexture(),skeletonGeo:sg,skel:m.skeleton.material,molarGeo:mg,molarMat:mm,hi:!small};ready=true;show(0);requestAnimationFrame(loop)
+ const mm=m.molar.material;mm.metalness=0;mm.roughness=.5;mm.aoMapIntensity=.8;R={env,noise:noiseTexture(),skeletonGeo:sg,skel:m.skeleton.material,molarGeo:mg,molarMat:mm,hi:!small};ready=true;show(cur);requestAnimationFrame(loop)
 }catch(e){console.error(e);fade.style.opacity=1;fade.textContent='This device could not show the 3D scenes. The text below still tells the whole story.'}})();
