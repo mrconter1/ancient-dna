@@ -87,6 +87,20 @@ export function dive(R,cl){const {s,cell,th,front,open,state}=cl.parts,pk=packin
    {text:'Protein spool',pos:()=>at(14,-24),to:()=>at(...pk.spool.toArray()),a:t=>seg(t,11.8,12.4)*(1-seg(t,14.1,14.5))},{text:'One long, unbroken DNA thread',pos:()=>at(7,25),to:()=>at(...pk.line.toArray()),a:t=>seg(t,12.6,13.2)*(1-seg(t,14.1,14.5))},
    {text:'56 chromosomes, folded into the nucleus',pos:V(-3.25,3.15,-.9),to:V(-3.0,1.95,-.2),a:t=>seg(t,17.4,18)}]}}
 
+/* Right side, step 3: the whole genome as one line, which splits into its 28 chromosomes, and then the second copy of each.
+   The total and the average are real (Asian elephant); the sizes of the single chromosomes are only sketched. */
+export function split(R){const s=new T.Scene();s.background=new T.Color('#0f1d26');s.environment=R.env;s.environmentIntensity=.55;s.add(new T.HemisphereLight('#cfe6ff','#3a2a1c',.9));sun(s,'#ffeccc',2.6,[-5,8,10],9);
+ const N=28,raw=Array.from({length:N},(_,i)=>Math.exp(-1.3*i/(N-1))),sum=raw.reduce((a,b)=>a+b),len=raw.map(v=>v/sum*3380),K=.014,LINE=12/3380,rad=.15,base=new T.Color(COL.mam),r=rand(5);let x=-6;
+ const back=new T.Mesh(new T.PlaneGeometry(60,40),new T.MeshStandardMaterial({color:'#1a2c37',roughness:1}));back.position.z=-.9;back.receiveShadow=true;s.add(back);
+ const ch=len.map((n,i)=>{const L=n*K,g=new T.CapsuleGeometry(rad,L-2*rad,10,20,24),p=g.attributes.position,w=(.3+r()*.25)*L-L/2;for(let k=0;k<p.count;k++){const y=p.getY(k),q=1-.3*Math.exp(-Math.pow((y-w)/.1,2))+.05*Math.sin(y*34+i);p.setX(k,p.getX(k)*q);p.setZ(k,p.getZ(k)*q)}g.computeVertexNormals(); // waist and bands
+  const hue=new T.Color().setHSL(.045+.075*((i*5)%7)/6,.8,.5+.1*((i*3)%4)/3),m=new T.MeshPhysicalMaterial({color:base,roughness:.45,clearcoat:.35,bumpMap:R.noise,bumpScale:1.5}),mk=()=>{const e=new T.Mesh(g,m);e.castShadow=e.receiveShadow=true;s.add(e);return e};
+  const at=V(x+n*LINE/2,0,0);x+=n*LINE;const row=i<14?0:1,col=i%14,to=V((col-6.5)*.9,(row?-3.15:.55)+L/2,0);return{m,hue,L,at,to,a:mk(),b:mk(),i}});
+ return{scene:s,update(t){for(const c of ch){const k=seg(t,4.4+c.i*.05,6.1+c.i*.05),d=seg(t,9.4+c.i*.03,10.3+c.i*.03),gr=seg(t,.3+c.i*.045,.5+c.i*.045),f=LINE/K*1.06;
+   c.a.visible=gr>0;c.a.position.lerpVectors(c.at,c.to,k);c.a.position.z=Math.sin(Math.PI*k)*1.4;c.a.position.x-=d*.17;c.a.rotation.set(0,k*(Math.sin(t*.5+c.i)*.5),-Math.PI/2*(1-k));c.a.scale.set(lerp(.6,1,k),lerp(f*gr,1,k),lerp(.6,1,k));c.m.color.copy(base).lerp(c.hue,seg(t,3.6,4.8));
+   c.b.visible=d>0;c.b.position.copy(c.a.position);c.b.position.x+=d*.34;c.b.position.z+=Math.sin(Math.PI*d)*.5-.02;c.b.rotation.copy(c.a.rotation)}},
+  cam(t){const k=seg(t,4,6.5);return{t:[0,0,0],d:[Math.sin(t*.2)*.12,.05,1],w:lerp(12.8,13.2,k),h:lerp(5,8.6,k),far:120}},
+  labels:[{text:'The whole genome: about 3.4 billion letters',pos:V(0,1.3,0),to:V(0,.1,0),a:t=>seg(t,1.7,2.3)*(1-seg(t,4.2,4.7))},{text:'28 chromosomes of about 120 million letters',pos:V(0,-.55,0),a:t=>seg(t,7,7.6)*(1-seg(t,9.2,9.6))},{text:'Two copies of each in every cell, so 56',pos:V(0,-.55,0),a:t=>seg(t,11.2,11.8)}]}}
+
 /* Right side, step 5: one piece of DNA on the mineral through 40,000 years. */
 export const YEARS=40000,A0=1.2,A1=13;export const yearsAgo=t=>YEARS*(1-Math.pow(clamp((t-A0)/(A1-A0)),1.5));
 export function ages(R){

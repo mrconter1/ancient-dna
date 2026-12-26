@@ -4,7 +4,7 @@ import {loadModels} from './load.js';
 import {D,READ,READDMG} from './data.js';
 import {V,clamp,lerp,noiseTexture,COL,BASE} from './util.js';
 import {dig,cells,grind,dissolve} from './scenes1.js';
-import {mammothSide,dive,ages,yearsAgo} from './scenes0.js';
+import {mammothSide,dive,split,ages,yearsAgo} from './scenes0.js';
 import {mixture,reader,match,vote,genome,MATCH_END,READ_END,VOTE0} from './scenes2.js';
 const $=id=>document.getElementById(id),stage=$('stage'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const M=['mam','Mammoth'],B=['bac','Bacteria'],O=['oth','Other life'],X=['dmg','Damaged letter','dot'],F=['ink','Arrived flipped','ring'],E=['ele','Elephant'],Q=['diff','Real mammoth difference'],G=['gap','Nothing survived','gap'];
@@ -13,10 +13,11 @@ let digs;const dg=R=>digs||(digs=dig(R));
 const two=(a,b,tl)=>R=>({split:[mammothSide(R)[a],b(R)],tl});const AGO='About 40,000 years ago (38,000 BC)',yr=t=>Math.round(yearsAgo(t)/100)*100;
 const S=[
  [two('walk',R=>cells(R).live,()=>[0,AGO]),'A mammoth walks on the cold steppe','In the root of its tooth, living cells sit in tiny cavities. Each cell has a membrane around it and a nucleus, where most of the DNA is.',7,[M]],
- [two('walk',R=>dive(R,cells(R)),()=>[0,AGO]),'The DNA is long and whole','The mammoth has 56 chromosomes in each cell. Each one is a single DNA thread, on average about 120 million letters long, wound around protein spools and folded up.',18.5,[M]],
+ [two('walk',R=>dive(R,cells(R)),()=>[0,AGO]),'The DNA is long and whole','The mammoth has 56 chromosomes in each cell. Each one is a single, very long DNA thread, wound around protein spools and folded up.',18.5,[M]],
+ [two('walk',split,()=>[0,AGO]),'The genome is split into chromosomes','The genome of an Asian elephant is about 3.4 billion letters long, split into 28 chromosomes of about 120 million on average. The mammoth also had 28, and probably about as many letters. The single sizes are only sketched.',14,[M]],
  [two('die',R=>cells(R).die,t=>[clamp((t-1.5)/2),t<2.7?AGO:'The moment of death']),'The mammoth dies','The heart stops, and no more oxygen reaches the cells. At first, the cells in the tooth still look whole, and so does the DNA.',6,[M]],
  [two('lie',R=>cells(R).burst,()=>[1.25,'Roughly hours to days after death']),'The cell membranes burst','Without energy, the cell can no longer hold itself together. The membranes break, and enzymes that were kept apart from the DNA get loose. The time is approximate, and cold makes it slower.',8,[M]],
- [two('lie',R=>cells(R).cut,()=>[1.6,'Roughly days to weeks after death']),'Enzymes cut the DNA','The chromosomes, about 120 million letters each, are cut into pieces of perhaps a few hundred letters, often between the spools. Some pieces stick to the tooth mineral. The numbers are approximate.',11.5,[M]],
+ [two('lie',R=>cells(R).cut,()=>[1.6,'Roughly days to weeks after death']),'Enzymes cut the DNA','Each chromosome of about 120 million letters is cut into perhaps hundreds of thousands of pieces, a few hundred letters long, often between the spools. Some stick to the tooth mineral. The numbers are approximate.',11.5,[M]],
  [two('bury',R=>cells(R).invade,t=>[1.6+.4*clamp((t-1)/4.5),t<5.5?'The same year, the body is buried':'The first years in the ground']),'It is buried, and bacteria move in','Bacteria eat the soft parts, enter through cracks and divide. Most of them die too, and then their DNA breaks up in the same way.',11.5,[M,B,O]],
  [two('decay',ages,t=>[2+clamp((t-.4)/1.4)+clamp((t-1.8)/11.2),yr(t)>0?`${yr(t).toLocaleString('en-US')} years ago`:'Today']),'40,000 years pass in the frozen ground','Water breaks the DNA, mostly early on, from pieces of perhaps a few hundred letters to about 55 on average. The 55 was measured in a real mammoth, about 45,000 years old. Some letters also change, most often near the ends.',14,[M,X]],
  [two('found',R=>cells(R).left,()=>[4,'Today']),'This is what is left today','The cells are gone, but short pieces of their DNA still sit on the mineral, next to bacteria and their DNA. The picture of the tooth is partly a best guess and not to scale.',9,[M,B,O,X]],
