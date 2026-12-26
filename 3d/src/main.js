@@ -37,15 +37,20 @@ const panes=o=>o.split||[o],labelsOf=o=>panes(o).flatMap((p,i)=>(p.labels||[]).m
 /* Changing step: the last picture stays on top and dissolves into the new scene, and when both steps
    show the same scene the camera glides from the old view to the new one. */
 let old=null,from=[],shown=false;const DISS=.9,GLIDE=1.5;
-function leave(){from=[];if(!ready||!shown||frozen||still)return;draw();const c=$('c'),d=document.createElement('div'),k=document.createElement('canvas');k.width=c.width;k.height=c.height;const x=k.getContext('2d');x.drawImage(c,0,0);
+// Step 1 to 2 is one zoom: the last picture of the tooth keeps growing while the cells in it appear.
+function ghost(sec){const e=Math.min(1,sec/DISS),a=1-e*e*(3-2*e),z=old.zoom;if(!z){old.style.opacity=a;return e>=1}
+ for(const c of old.children)if(c!==z)c.style.opacity=a;const u=Math.min(1,sec/1.7),f=clamp((u-.3)/.7);z.style.opacity=1-f*f*(3-2*f);z.firstChild.style.transform=`scale(${Math.exp(1.5*u)})`;return u>=1}
+function leave(zoom){from=[];if(!ready||!shown||frozen||still)return;draw();const c=$('c'),d=document.createElement('div'),k=document.createElement('canvas');k.width=c.width;k.height=c.height;const x=k.getContext('2d');x.drawImage(c,0,0);
  d.className='old';d.setAttribute('aria-hidden','true');d.style.cssText=`width:${W}px;height:${H}px`;d.append(k);for(const n of [lead,lab,$('hud'),wire,tline]){const e=n.cloneNode(true);d.append(e)}
  if(old){x.globalAlpha=+old.style.opacity;x.drawImage(old.firstChild,0,0,k.width,k.height);old.remove()}
- d.style.opacity=1;stage.append(d);old=d;old.t=0;from=panes(get(cur)).map(p=>({scene:p.scene,q:p.q}))}
+ d.style.opacity=1;
+ if(zoom){const q=rects(get(cur))[1],o=q.y?0:tline.offsetHeight;q.y+=o;q.h-=o;const m=k.width/W,z=document.createElement('div'),b=document.createElement('canvas');b.width=q.w*m;b.height=q.h*m;b.getContext('2d').drawImage(k,q.x*m,q.y*m,b.width,b.height,0,0,b.width,b.height);x.clearRect(q.x*m,q.y*m,b.width,b.height);z.style.cssText=`position:absolute;overflow:hidden;left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px`;z.append(b);d.insertBefore(z,k.nextSibling);d.zoom=z}
+ stage.append(d);old=d;old.t=0;from=panes(get(cur)).map(p=>({scene:p.scene,q:p.q}))}
 function glide(q,f,a){if(!f||!f.q)return q;const D=GLIDE+.3*Math.max(0,Math.abs(Math.log(q.w/f.q.w))-1.5);if(t>=D)return q;const e=t/D,k=e*e*(3-2*e),g=(x,y)=>Math.exp(lerp(Math.log(x),Math.log(y),k)),m=(x,y)=>x.map((v,i)=>lerp(v,y[i],k)),n=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
  // move the point looked at in step with the zoom, so that a zoom out does not swing sideways
  const s=g(f.q.w,q.w),z=Math.abs(Math.log(q.w/f.q.w))>.05?(s-f.q.w)/(q.w-f.q.w):k;return{t:f.q.t.map((v,i)=>lerp(v,q.t[i],z)),d:m(n(f.q.d),n(q.d)),w:s,h:g(f.q.h,q.h),far:Math.max(q.far||0,f.q.far||0)}}
 function get(i){return built[i]||(built[i]=S[i][0](R))}
-function show(i){leave();cur=clamp(i,0,S.length-1);const s=S[cur];t=still?s[3]:0;yaw=pitch=0;$('h').textContent=s[1];$('p').textContent=s[2];$('count').textContent=`${cur+1} of ${S.length}`;$('prev').disabled=cur==0;$('next').disabled=cur==S.length-1;
+function show(i){leave(cur==0&&i==1);cur=clamp(i,0,S.length-1);const s=S[cur];t=still?s[3]:0;yaw=pitch=0;$('h').textContent=s[1];$('p').textContent=s[2];$('count').textContent=`${cur+1} of ${S.length}`;$('prev').disabled=cur==0;$('next').disabled=cur==S.length-1;
  $('legend').replaceChildren(...s[4].map(([c,n,k])=>{const e=document.createElement('span'),b=document.createElement('i');if(k)b.className=k;b.style.background=COL[c]||'';b.setAttribute('aria-hidden','true');e.append(b,n);return e}));
  if(!ready)return;fade.textContent='';const o=get(cur);tline.hidden=!o.split;wire.style.display=o.split?'':'none';focus=o.split?1:0;nodes=labelsOf(o).map(({l})=>{const d=document.createElement('div');d.textContent=l.text||'';if(l.plain)d.className='plain';return d});lab.replaceChildren(...nodes);const NS='http://www.w3.org/2000/svg';leads=labelsOf(o).map(({l})=>{if(!l.to)return null;const g=document.createElementNS(NS,'g');g.append(document.createElementNS(NS,'line'),document.createElementNS(NS,'circle'));g.lastChild.setAttribute('r',4.5);return g});lead.replaceChildren(...leads.filter(Boolean));read.replaceChildren();pill.textContent='';size();draw();
  clearTimeout(show.h);show.h=setTimeout(()=>{if(cur+1<S.length&&!built[cur+1]){for(const n of panes(get(cur+1))){n.update(0,ctx());ren.compile(n.scene,cam)}draw()}},1500)}
@@ -66,7 +71,7 @@ function draw(){if(!ready)return;const o=get(cur),rs=rects(o),ls=labelsOf(o),off
  const p=o.pill?o.pill(t):'';if(p)pill.textContent=p;pill.style.opacity=p?1:0;
  if(o.read){const s=o.read(t);while(read.children.length>s.i+1)read.lastChild.remove();while(read.children.length<s.i+1){const b=document.createElement('b'),k=read.children.length;b.textContent=READ[k];b.style.color=BASE[READ[k]];read.append(b)}if(s.done)for(const k of READDMG){const b=read.children[k];b.style.background=COL.dmg;b.style.color='#fff'}}
  fade.style.opacity=0;shown=true}
-function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!ready||frozen)return;const dt=Math.min(.05,ms/1000||0);if(!still)t+=dt;if(old){old.t+=dt/DISS;if(old.t>=1){old.remove();old=null}else{const e=old.t;old.style.opacity=1-e*e*(3-2*e)}}if(!drag){const k=Math.exp(-dt*1.1);yaw*=k;pitch*=k}
+function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!ready||frozen)return;const dt=Math.min(.05,ms/1000||0);if(!still)t+=dt;if(old){old.t+=dt;if(ghost(old.t)){old.remove();old=null}}if(!drag){const k=Math.exp(-dt*1.1);yaw*=k;pitch*=k}
  // step down the resolution on slow devices
  if(ms>30&&ms<400&&t>1){if(++slow>40&&pr>1){pr=Math.max(1,pr-.35);slow=0;size()}}else slow=Math.max(0,slow-.5);draw()}
 $('next').onclick=()=>show(cur+1);$('prev').onclick=()=>show(cur-1);$('again').onclick=()=>show(cur);
@@ -74,7 +79,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(['Arr
 const full=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const o=ready&&get(cur);if(o&&o.split){const b=stage.getBoundingClientRect(),r=rects(o)[1],n=e.clientX-b.left>=r.x&&e.clientY-b.top>=r.y?1:0;if(n!=focus){focus=n;yaw=pitch=0}}drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)});stage.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;pitch=clamp(pitch+(e.clientY-drag[1])*.005,-1.2,1.2);drag=[e.clientX,e.clientY]});for(const n of ['pointerup','pointercancel'])stage.addEventListener(n,()=>drag=null);
 new ResizeObserver(()=>{size();draw()}).observe(stage);show(0);
-window.__tick=(i,s)=>{frozen=false;show(i);frozen=true;t=s;if(old){const e=Math.min(1,s/DISS);if(e>=1){old.remove();old=null}else old.style.opacity=1-e*e*(3-2*e)}draw();ren.getContext().finish()};window.__freeze=(i,s)=>{frozen=true;if(old){old.remove();old=null}show(i);t=s;draw();ren.getContext().finish()};window.__ready=()=>ready;
+window.__tick=(i,s)=>{frozen=false;show(i);frozen=true;t=s;if(old&&ghost(s)){old.remove();old=null}draw();ren.getContext().finish()};window.__freeze=(i,s)=>{frozen=true;if(old){old.remove();old=null}show(i);t=s;draw();ren.getContext().finish()};window.__ready=()=>ready;
 window.__fps=async(i,from,n=45)=>{frozen=true;show(i);const gl=ren.getContext(),px=new Uint8Array(4),a=[];for(let k=0;k<n;k++){t=from+k/30;const s=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);a.push(performance.now()-s)}a.sort((x,y)=>x-y);return{ms:+a[n>>1].toFixed(1),p95:+a[Math.floor(n*.95)].toFixed(1),calls:ren.info.render.calls,tris:ren.info.render.triangles,pr}};
 (async()=>{try{
  cam=new T.PerspectiveCamera(30,1,.1,1000);ren=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});ren.toneMapping=T.NeutralToneMapping;ren.toneMappingExposure=.95;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
