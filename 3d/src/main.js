@@ -34,10 +34,10 @@ const S=[
  [vote,'The pieces are stacked, and the letters vote','Damage usually hits only a few of the pieces, so it is outvoted. When all of them differ from the elephant, it is a real mammoth letter.',VOTE0+12,[M,X,Q]],
  [genome,'You have the mammoth genome, with gaps','Where no piece survived, we do not know the letters. More pieces from the same mammoth can fill some of the gaps.',11.5,[M,Q,G]],
  // The second part: a thought experiment by Rasmus
- [today,'This is how it is done today','You grind a little of the tooth, read the short loose pieces and fit them against the genome of a relative. It works, but grinding throws away one thing, which is where every piece lay.',9,[N]],
+ [today,'This is how it is done today','You get the letters of many short pieces, about 55 letters long on average in one real mammoth, broken at random places. But grinding throws away where each piece lay and which way it was turned.',9,[N]],
  [scan,'What if nothing had to be ground up?','Imagine a magical scanner. It scans every cell, knows exactly how every piece of DNA lies and reads all its letters, and the computer has no limits. Nothing like it exists.',15,[N]],
  [fiveCells,'Every cell holds the same DNA','This is one short stretch, taken from five cells. Each copy is broken in different places, bent in its own way and has lost some pieces, but they still look alike.',7,[N]],
- [manyCells,'With very many cells, a clear signal appears','What is random in each cell cancels out, and what they share remains. That shows how the pieces belong together, even in repeated stretches. This is a small simulation of an example shape.',14.5,[N]],
+ [manyCells,'With very many cells, a clear signal appears','If two pieces lie fairly close to each other again and again, in billions of cells, they were probably joined. What is random in each cell cancels out. This is a small simulation of an example shape.',14.5,[N]],
  [whole,'In theory, the whole genome comes out','The same is done for every stretch, with both the copy from the mother and the copy from the father. It fails if a part is gone from every cell, or if the pieces are fully mixed in nearly all of them.',10.5,[K]]];
 let R,ren,cam,cur=0,t=0,last=0,frozen=false,ready=false,W=1,H=1,built=[],yaw=0,pitch=0,drag=null,pr=1,slow=0,fast=0;
 const lab=$('labels'),pill=$('pill'),read=$('read'),fade=$('fade'),tline=$('time'),wire=$('wire'),lead=$('lead');let nodes=[],leads=[],focus=0;

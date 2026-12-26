@@ -12,6 +12,14 @@ It runs in the browser on a computer or a phone. Move with the arrow keys or the
 
 Today, a little bone or tooth is ground to powder. The short DNA pieces float free, are read, and are fitted against the genome of a living relative. It works, but grinding throws away one kind of information, which is **where every piece lay**.
 
+The core of the idea is this: **if piece A and piece B lie fairly close to each other again and again, in billions of cells, they were probably joined.** The letters are used in the same way as today. What is new is the position and the rotation of each piece, and that every cell is used instead of a small sample.
+
+| What you know about each piece | Today | In this idea |
+|---|---|---|
+| Its letters, about 55 on average in one real mammoth | Yes | Yes |
+| Where it lay | No | Yes |
+| Which way it was turned | No | Yes |
+
 So imagine a magical scanner. Nothing like it exists. The premises are:
 
 1. It scans every cell in the skeleton, and the soil around it.
