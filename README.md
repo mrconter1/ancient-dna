@@ -23,21 +23,21 @@ Could the full genome then be put together, including the long repeated stretche
 
 ## How it would work
 
-| One cell only gives a hint | All cells together show the answer |
+| The scan zooms in to every single piece | The same stretch of DNA in five cells |
 |---|---|
-| ![One white piece of DNA with a line to the nearest piece, which is the wrong one, and a line to the real neighbour](docs/one-cell.jpg) | ![A cloud of coloured dots from 4,000 cells, with the average positions lying in a straight line in the right order](docs/all-cells.jpg) |
+| ![Short coloured pieces of DNA lying in a tangle on a bone, with one piece pointed out](docs/pieces.jpg) | ![Five copies of the same looping DNA stretch, each broken and bent differently and with some pieces missing](docs/five-cells.jpg) |
+| **Very many cells hold the same stretch** | **Laid on top of each other, the signal appears** |
+| ![A dark space filled with thousands of small coloured copies](docs/many-cells.jpg) | ![A blurred coloured band with one clear DNA thread through its middle](docs/signal.jpg) |
 
 - **Neighbours stay near each other.** When a DNA thread breaks, the two ends start out side by side. If the whole tangle bends, twists or shears, they move together.
-- **Drift averages out.** Each piece also drifts a little by itself, so in one cell the nearest piece can be the wrong one. But the drift goes in different directions in different cells. Over very many cells it cancels out, and the real neighbours stand out.
+- **Drift averages out.** Each piece also drifts a little by itself, and some pieces are gone, so one cell alone is not enough. But the drift goes in different directions in different cells. Over very many cells it cancels out, and the real neighbours stand out.
 - **Overlaps join the pieces.** The DNA broke in different places in every cell, so the pieces overlap.
 - **Positions settle the repeats.** A piece from a repeated stretch fits in several places. Its position shows which one is right, and which parent's copy it belongs to.
 - **Damage is outvoted.** A changed letter in one cell is corrected by the others.
 
-The picture on the right comes from a small simulation that runs in the slide show, with 4,000 simulated cells (2,000 on a phone). It shows the averaging principle. It is not evidence that real bones behave this way.
+The last picture comes from a small simulation that runs in the slide show, with 3,000 simulated cells (1,200 on a phone). It uses an example shape and assumes that the cells can be lined up. It shows the averaging principle. It is not evidence that real bones behave this way.
 
 ## When it fails
-
-![Four cases: bent or sheared DNA works, a little drift works, fully mixed pieces fail, and a part missing from every cell fails](docs/limits.jpg)
 
 - A part of the genome is gone from every single cell.
 - The pieces are fully mixed in nearly every cell, for example because they floated around in water.
