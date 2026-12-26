@@ -34,25 +34,29 @@ function buildSteppe(R){
  const sg=new T.IcosahedronGeometry(1,2);{const p=sg.attributes.position;for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),k=1+fbm(v.x*1.4,v.y*1.4,v.z*1.4)*.7;p.setXYZ(i,v.x*k,v.y*k,v.z*k)}sg.computeVertexNormals()}const stm=std('#77736a',{roughness:.95});
  const grass=[-1,0,1,2].flatMap(k=>[[blade,gm,mats],[sg,stm,stones]].map(([g,m,l],w)=>{const e=new T.InstancedMesh(g,m,l.length);l.forEach((x,i)=>{e.setMatrixAt(i,x);if(!w)e.setColorAt(i,tint[i])});e.receiveShadow=true;e.castShadow=!!w;e.frustumCulled=false;e.userData.k=k;s.add(e);return e}));
  // the animal: fur outside, the scanned skeleton inside
- const live=livingMammoth(R.hi),body=new T.Group(),grown={value:9},sm=new T.MeshStandardMaterial({color:'#d9c49c',roughness:.6,aoMap:R.skel.aoMap,normalMap:R.skel.normalMap});
- sm.onBeforeCompile=q=>{q.uniforms.uG=grown;q.vertexShader='varying vec3 vW;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;');q.fragmentShader='uniform float uG;varying vec3 vW;\n'+q.fragmentShader.replace('#include <color_fragment>','if(vW.y<uG-.12&&vW.x<1.5)discard;\n#include <color_fragment>')};
+ const live=livingMammoth(R.hi),body=new T.Group(),grown={value:9},bw={value:0},sm=new T.MeshStandardMaterial({color:'#d9c49c',roughness:.6,aoMap:R.skel.aoMap,normalMap:R.skel.normalMap});
+ sm.onBeforeCompile=q=>{q.uniforms.uG=grown;q.uniforms.uBW=bw;q.vertexShader='varying vec3 vW;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;');q.fragmentShader='uniform float uG,uBW;varying vec3 vW;\n'+q.fragmentShader.replace('#include <color_fragment>','if(vW.y<uG-.12&&vW.x<1.5)discard;if(vW.z>.0&&length((vW.xy-vec2(1.08,2.545))/vec2(1.5,1.))<uBW)discard;\n#include <color_fragment>')};
  const sk=new T.Mesh(R.skeletonGeo,sm);sk.receiveShadow=true;const caster=new T.Mesh(live.skinGeo,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));caster.castShadow=true;caster.customDepthMaterial=live.depth;body.add(live.group,sk,caster);s.add(body);
+ const molar=new T.Mesh(R.molarGeo,R.molarMat);molar.scale.setScalar(.0085);molar.position.set(1.08,2.55,.105);molar.receiveShadow=true;body.add(molar);
  // mud that slides over the body, then snow on top
  const mg=new T.PlaneGeometry(22,22,150,150);mg.rotateX(-Math.PI/2);{const p=mg.attributes.position,c=new Float32Array(p.count*3),k1=new T.Color('#5b4634'),k2=new T.Color('#33271d');for(let i=0;i<p.count;i++){const X=p.getX(i)-.2,Z=p.getZ(i)+.2,d=Math.hypot(X/6.3,Z/4.9)+fbm(X*.4,Z*.4,3)*.18;p.setY(i,2.55*Math.exp(-Math.pow(d,6))-.35+fbm(X*.7,Z*.7,6)*.35*Math.exp(-d*d)+fbm(X*3,Z*3,2)*.06);q.copy(k1).lerp(k2,clamp(.5+fbm(X*1.6,Z*1.6,8)*1.5));c.set([q.r,q.g,q.b],i*3);mg.attributes.uv.setXY(i,X*.4,Z*.4)}mg.setAttribute('color',new T.BufferAttribute(c,3));mg.computeVertexNormals()}
  const mm=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,bumpMap:R.noise,bumpScale:3,transparent:true}),mud=new T.Mesh(mg,mm),wm=new T.MeshStandardMaterial({color:'#eef3f6',roughness:.9,transparent:true,opacity:0,bumpMap:R.noise,bumpScale:1}),white=new T.Mesh(mg,wm);mud.receiveShadow=true;mud.renderOrder=3;white.renderOrder=4;s.add(mud,white);
  const eg=new T.PlaneGeometry(60,60,120,120);eg.rotateX(-Math.PI/2);{const p=eg.attributes.position,c=new Float32Array(p.count*3),k1=new T.Color('#4d3a2b'),k2=new T.Color('#251b14');for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i);p.setY(i,.02+Math.max(0,fbm(X*.6,Z*.6,5))*.22);q.copy(k1).lerp(k2,clamp(.5+fbm(X*.9,Z*.9,2)*1.6));c.set([q.r,q.g,q.b],i*3);eg.attributes.uv.setXY(i,X*.4,Z*.4)}eg.setAttribute('color',new T.BufferAttribute(c,3));eg.computeVertexNormals()}const earth=new T.Mesh(eg,new T.MeshStandardMaterial({vertexColors:true,roughness:1,bumpMap:R.noise,bumpScale:3}));earth.receiveShadow=true;s.add(earth);
  const fl=dots(1100,()=>V(r()*18,r()*8,r()*16),{size:.045,opacity:.9});fl.material.uniforms.uB.value.set(18,8,16);fl.material.uniforms.uMin.value.set(-9,0,-8);s.add(fl);
- const jaw=V(1.25,2.3,.16),jawAt=()=>body.localToWorld(jaw.clone());
- function set(t,{walk=0,dist=0,fall=0,cover=0,glass=0,rot=0,snow=0,storm=.35,day=1}){
+ const jaw=V(1.08,2.52,.15),jawAt=()=>body.localToWorld(jaw.clone());
+ function set(t,{walk=0,dist=0,fall=0,cover=0,glass=0,rot=0,snow=0,storm=.35,day=1,win=0,bone=0}){
   const off=((dist%TILE)+TILE)%TILE;wind.value=t;for(const e of [...grass,...ground.children])e.position.x=e.userData.k*TILE-off;
   const f=fall*fall*(1.6-.6*fall),ph=dist/1.5,sw=ph*TAU;body.rotation.set(-Math.PI/2*.96*f+Math.sin(sw+.6)*.02*walk,Math.sin(sw)*.012*walk,Math.sin(sw*2+.4)*.008*walk);body.position.set(0,lerp(Math.sin(sw*2)*.018*walk,.72,f)-.12*cover,lerp(0,1.75,f));
-  live.pose(walk,ph,1-f);live.sweep(9,t);live.rot(rot);live.group.visible=rot<1;grown.value=rot>0.001?-1:9;caster.castShadow=rot<.6;sk.castShadow=rot>=.6;
+  live.pose(walk,ph,1-f);live.sweep(9,t);live.rot(rot);live.win(win);bw.value=bone;molar.visible=win>0;live.group.visible=rot<1;grown.value=rot>.001||win>0?-1:9;caster.castShadow=rot<.6&&win<.2;sk.castShadow=!caster.castShadow;
   mud.visible=cover>0;mud.position.y=lerp(-3,0,cover);mm.opacity=1-glass*.78;earth.visible=glass>0;ground.visible=glass<=0;for(const e of grass)e.visible=glass<=0;mm.depthWrite=glass<.02;white.visible=snow>0;white.position.y=mud.position.y+.035;wm.opacity=snow*(1-glass);wm.depthWrite=false;
   fl.material.uniforms.uO.value=storm;fl.material.uniforms.uV.value.set(-t*1.1-dist,-t*1.1,t*.1);L.intensity=(3.2-1.3*snow)*lerp(.12,1,day);hemi.intensity=lerp(.4,1,day);s.environmentIntensity=lerp(.15,.4,day)}
  const side=(t,o={})=>({t:[.25,1.75,0],d:[.42+Math.sin(t*.16)*.12,.12,1],w:6.6,h:5.3,far:260,...o}),above=(t,k)=>({t:[lerp(.25,.35,k),lerp(1.75,.45,k),lerp(0,-.05,k)],d:[lerp(.42,.1,k)+Math.sin(t*.16)*.06,lerp(.12,1.05,k),1],w:lerp(6.6,6.9,k),h:lerp(5.3,5.4,k),far:260});
  const D0=1.75*SPEED,P=(update,cam,labels=[])=>({scene:s,update,cam,labels,mark:jawAt});
  return{
   walk:P(t=>set(t,{walk:1,dist:t*SPEED}),t=>side(t)),
+  // through a round opening in the cheek and the jaw, to a tooth and its root
+  cheek:{scene:s,update:t=>set(t,{walk:1,dist:t*SPEED,win:.52*seg(t,2,4),bone:.082*seg(t,4.2,5.4)}),cam(t){const k=seg(t,.6,5),k2=seg(t,6.6,8.8),ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k)),w=k2>0?ln(.5,.07,k2):ln(6.6,.5,k),q=side(t),e=1-Math.max(0,w-.5)/6.1,j=body.localToWorld(V(1.08,lerp(2.55,2.5,k2),.15));return{t:q.t.map((v,i)=>lerp(v,j.getComponent(i),e)),d:[lerp(q.d[0],.12,k),lerp(.12,.05,k),1],w,h:w*.8,far:260}},
+   labels:[{text:'In through the cheek',pos:()=>jawAt().add(V(0,.6,0)),a:t=>seg(t,1.6,2.2)*(1-seg(t,3.9,4.3))},{text:'A tooth in the jaw',pos:()=>jawAt().add(V(0,.16,0)),to:jawAt,a:t=>seg(t,5.1,5.6)*(1-seg(t,6.8,7.2))},{text:'Into the root',pos:()=>jawAt().add(V(0,.1,0)),a:t=>seg(t,7.2,7.6)}]},
   die:P(t=>{const k=clamp((t-1)/1.5),d=t<1?t:1+1.5*(k-k*k/2);set(t,{walk:1-seg(t,1,2.5),dist:d*SPEED,fall:clamp((t-2.7)/1.7)})},t=>above(t,seg(t,2.9,5.6))),
   lie:P(t=>set(t,{fall:1,dist:D0,day:.5+.5*Math.cos(t*1.5),storm:.3}),t=>above(t,1)), // days and nights go by
   bury:P(t=>set(t,{fall:1,dist:D0,cover:seg(t,1,5.5),snow:seg(t,6,8.5),storm:.35+.6*seg(t,5.5,7)}),t=>above(t,1),[{text:'Mud and snow cover the body',pos:V(.2,2.6,-1.2),a:t=>seg(t,3.5,4.3)}]),
@@ -81,22 +85,19 @@ function packing(){const s=new T.Group();
   #else
   vP=position;
   #endif`);e.fragmentShader='uniform vec4 uX[3];varying vec3 vP;\n'+e.fragmentShader.replace('#include <color_fragment>','for(int i=0;i<3;i++)if(distance(vP,uX[i].xyz)<uX[i].w)discard;\n#include <color_fragment>')};q.customProgramCacheKey=()=>'cut'+q.type}
- return{g:s,spool:cen[4],line:V(3.5,13.4,0),cuts,uX}}
+ return{g:s,spool:cen[4],line:V(3.5,13.4,0),cuts,uX,pg}}
 const SC=.0028,pack=cl=>{const p=cl.parts;if(!p.pk){const pk=p.pk=packing();pk.g.scale.setScalar(SC);pk.g.position.copy(p.front).add(V(-7*SC,0,0));p.th.add(pk.g)}return p.pk};
 const closeUp=(p,pk,w,c)=>{const dist=Math.max(w/2/c.aspect,w*.365)/Math.tan(Math.PI/12),o=clamp(Math.log(.75/w)/Math.log(.75/.29));p.open.value=o*1.1;pk.g.visible=o>0;p.s.fog.near=Math.min(45,dist*2.1);p.s.fog.far=Math.min(95,dist*7);return o};
 
 
-/* Right side, step 2: one unbroken zoom, from the cell into the nucleus and down to the DNA letters, and out again.
+/* From the single lit chromosome into its thread, down to the spools and the letters, only inwards.
    The packed DNA really sits inside the thread; the surface of the thread gives way to it as the camera gets close. */
-export function dive(R,cl){const {s,cell,state}=cl.parts,pk=pack(cl);
- const at=(x,y,z=0)=>pk.g.localToWorld(V(x,y,z)),W0=11.5,W1=.05,W2=.27,W3=4.4,ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k));
- const width=t=>t<7.5?ln(W0,W1,seg(t,.8,7.5)):t<9.6?W1:t<12.2?ln(W1,W2,seg(t,9.6,12.2)):t<14.2?W2:ln(W2,W3,seg(t,14.2,18));
- return{scene:s,update(t,c){state(t,{m:0,cut:0,sag:0,b:0,hue:0});for(const v of pk.uX.value)v.w=0;closeUp(cl.parts,pk,width(t),c)},
-  cam(t){cell.updateMatrixWorld(true);const w=width(t),near=at(-62,-4),wide=at(7,0),p=near.lerp(wide,smooth(.07,.24,w)),k=(w-W1)/(W0-W1),h=t>14.2?0:k;p.lerp(V(-3.4,1.1,-1),h);if(t>14.2)p.lerp(cell.localToWorld(V(.35,.1,.45)),smooth(.5,W3,w));return{t:p.toArray(),d:[-.2+Math.sin(t*.16)*.12,-.12,1],w,h:w*.73,far:Math.max(40,w*20)}},
-  labels:[{text:'Into the nucleus',pos:V(-6.3,4.2,0),to:V(-4.2,2.05,-.6),a:t=>seg(t,.1,.5)*(1-seg(t,1.8,2.3))},
-   {text:'Two strands, joined by pairs of letters',pos:()=>at(-62,2.2),a:t=>seg(t,7.3,7.9)*(1-seg(t,9.5,9.9))},
-   {text:'Protein spool',pos:()=>at(14,-24),to:()=>at(...pk.spool.toArray()),a:t=>seg(t,11.8,12.4)*(1-seg(t,14.1,14.5))},{text:'A long, unbroken DNA thread',pos:()=>at(7,25),to:()=>at(...pk.line.toArray()),a:t=>seg(t,12.6,13.2)*(1-seg(t,14.1,14.5))},
-   {text:'56 chromosomes, folded into the nucleus',pos:V(-3.25,3.15,-.9),to:V(-3.0,1.95,-.2),a:t=>seg(t,17.4,18)}]}}
+export function dive(R,cl){const {s,cell,state}=cl.parts,pk=pack(cl),at=(x,y,z=0)=>pk.g.localToWorld(V(x,y,z)),W0=3.9,W1=.27,W2=.05,ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k)),width=t=>t<8.6?ln(W0,W1,seg(t,.8,5.4)):ln(W1,W2,seg(t,8.6,11.6));
+ return{scene:s,update(t,c){state(t,{m:0,cut:0,sag:0,b:0,set:1,one:1});for(const v of pk.uX.value)v.w=0;closeUp(cl.parts,pk,width(t),c)},
+  cam(t){cell.updateMatrixWorld(true);const w=width(t),p=at(-62,-4).lerp(at(7,0),smooth(.07,.24,w)).lerp(V(-3.25,1.3,-.9),clamp((w-W1)/(W0-W1)));return{t:p.toArray(),d:[-.2+Math.sin(t*.16)*.12,-.12,1],w,h:w*.8,far:Math.max(40,w*20)}},
+  labels:[{text:'Into one chromosome',pos:V(-3.25,2.6,-.9),a:t=>seg(t,.3,.8)*(1-seg(t,2,2.5))},
+   {text:'Protein spool',pos:()=>at(14,-24),to:()=>at(...pk.spool.toArray()),a:t=>seg(t,5.2,5.8)*(1-seg(t,8.4,8.8))},{text:'A long, unbroken DNA thread',pos:()=>at(7,25),to:()=>at(...pk.line.toArray()),a:t=>seg(t,6,6.6)*(1-seg(t,8.4,8.8))},
+   {text:'Two strands, joined by pairs of letters',pos:()=>at(-62,2.2),a:t=>seg(t,11.4,12)}]}}
 
 /* The enzymes at work: zoom in to the thread, where cuts open small gaps between the spools, and out again. Then the tangle sags as one. */
 export function snip(R,cl){const {s,cell,state,eg}=cl.parts,pk=pack(cl),em=new T.MeshPhysicalMaterial({color:'#bfe08a',roughness:.45,clearcoat:.3}),W0=11.5,W1=.17,CT=[5.4,6.3,7.2];
@@ -109,16 +110,24 @@ export function snip(R,cl){const {s,cell,state,eg}=cl.parts,pk=pack(cl),em=new T
 
 /* Water at work on one piece of DNA in the sagged tangle, through 40,000 years: zoom in, and out again. */
 export const YEARS=40000,A0=3.4,A1=15.2;export const yearsAgo=t=>YEARS*(1-Math.pow(clamp((t-A0)/(A1-A0)),1.5));
-export function ages(R,cl){const {s:sc,cell,state,near,rest}=cl.parts,s=new T.Group(),r=rand(19),o=new T.Object3D(),W0=11.5,W1=.15,W2=4.6,Z1=A1+.3,END=A1+3.6; // s is drawn in nanometres
+export function ages(R,cl){const {s:sc,cell,state,near,rest}=cl.parts,s=new T.Group(),r=rand(19),o=new T.Object3D(),W0=11.5,WA=.078,W1=.15,W2=4.6,Z1=A1+.3,END=A1+3.6; // s is drawn in nanometres
  s.scale.setScalar(SC);s.rotation.x=Math.PI/2;cl.parts.th.add(s);
- const ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k)),width=t=>t<Z1?ln(W0,W1,seg(t,.2,A0-.3)):ln(W1,W2,seg(t,Z1,END-.4)),past=t=>1-yearsAgo(t)/YEARS,at=(x,y,z)=>s.localToWorld(V(x,y,z));
+ const ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k)),width=t=>t<A0+1.2?ln(W0,WA,seg(t,.2,A0-.3)):t<Z1?ln(WA,W1,seg(t,A0+1.2,A0+3.4)):ln(W1,W2,seg(t,Z1,END-.4)),past=t=>1-yearsAgo(t)/YEARS,at=(x,y,z)=>s.localToWorld(V(x,y,z));
  // a 130-letter piece that falls apart; most breaks come early
- const hm=helixMaterial(),cut=[[34,A0+.9],[78,A0+1.7],[107,A0+2.6]],len=[34,44,29,23],bad=[[1,7],[0,42],[1,27],[2,21]],when=[[6.5,13.6],[8.4,10.2],[7.4,11.8],[9.5,14.3]];let st=0;
- const ps=len.map((n,i)=>{const g=new T.Group(),mk=d=>{const e=new T.Mesh(helixGeometry(n,COL.mam,d,{rad:6,tr:.24}),hm);g.add(e);return e},v=[mk([]),mk([bad[i][0]]),mk(bad[i])];const x=(st+n/2-65)*.34;st+=n;s.add(g);const off=[[-1.3,0,0,.03],[-.45,0,.12,-.02],[.4,0,-.1,.03],[1.25,0,.08,-.03]][i];return{g,v,x,off,free:[cut[i-1]?.[1],cut[i]?.[1]].filter(Boolean),when:when[i]}});
+ const cut=[[34,A0+3.6],[78,A0+4.3],[107,A0+5.1]],len=[34,44,29,23],bad=[[1,7],[0,42],[1,27],[2,21]],when=[[9,13.6],[9.8,11.4],[9.4,12.4],[10.6,14.3]],coil={value:1};let st=0;
+ // the piece starts wound 1.6 turns around a spool (radius 4.3 nm) and unwinds in the shader; the double helix itself stays
+ const mat=x=>{const m=helixMaterial();m.onBeforeCompile=q=>{q.uniforms.uB=coil;q.uniforms.uX={value:x};q.vertexShader='uniform float uB,uX;\n'+q.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+  float bk=max(uB,.0005),ba=(position.x+uX)*bk/4.3,bs=sin(ba),bc=cos(ba);objectNormal=vec3(objectNormal.x*bc-objectNormal.z*bs,objectNormal.y,objectNormal.x*bs+objectNormal.z*bc);`).replace('#include <begin_vertex>',`#include <begin_vertex>
+  transformed=vec3(bs*4.3/bk-position.z*bs-uX,position.y+uB*(position.x+uX)*.095,(1.-bc)*4.3/bk-4.3*uB+position.z*bc);`)};return m};
+ const pg=pack(cl).pg,spM=new T.MeshPhysicalMaterial({color:'#a9b7d6',roughness:.45,clearcoat:.4}),sp=Array.from({length:8},(_,j)=>{const e=new T.Mesh(pg,spM),a=(j%4)/4*TAU+(j>3?.7:0);e.position.set(Math.cos(a)*1.5,1+(j>3?1.25:-1.25),Math.sin(a)*1.5);e.rotation.set(j,j*2,0);s.add(e);return e});
+ const NB=90,crumb=new T.InstancedMesh(new T.IcosahedronGeometry(.42,1),spM,NB),cd=Array.from({length:NB},(_,j)=>({p:sp[j%8].position.clone().add(V(r()-.5,r()-.5,r()-.5).multiplyScalar(2.6)),v:V(r()-.5,r()*.6,r()-.5).multiplyScalar(9),t:A0+.1+(j%8)*.2+r()*.5,s:.5+r()*.7}));crumb.frustumCulled=false;s.add(crumb);
+ const ps=len.map((n,i)=>{const hm=mat((st+n/2-65)*.34),g=new T.Group(),mk=d=>{const e=new T.Mesh(helixGeometry(n,COL.mam,d,{rad:6,tr:.24}),hm);g.add(e);return e},v=[mk([]),mk([bad[i][0]]),mk(bad[i])];const x=(st+n/2-65)*.34;st+=n;s.add(g);const off=[[-1.3,0,0,.03],[-.45,0,.12,-.02],[.4,0,-.1,.03],[1.25,0,.08,-.03]][i];return{g,v,x,off,free:[cut[i-1]?.[1],cut[i]?.[1]].filter(Boolean),when:when[i]}});
  // water: one oxygen and two hydrogens
  const W=R.hi?150:100,ox=new T.InstancedMesh(new T.SphereGeometry(.17,12,8),new T.MeshPhysicalMaterial({color:'#e2574c',roughness:.3,clearcoat:.6}),W),hy=new T.InstancedMesh(new T.SphereGeometry(.11,10,8),new T.MeshPhysicalMaterial({color:'#f4f8fa',roughness:.3}),W*2),sd=Array.from({length:W},()=>[(r()-.5)*52,-.8+r()*9,-9+r()*18,r()*TAU,r()*TAU,.6+r()]),q=V();ox.frustumCulled=hy.frustumCulled=false;s.add(ox,hy);
  return{scene:sc,update(t,c){const k0=past(t);state(t,{gap:lerp(.02,.034,k0),loss:lerp(.12,.45,k0),d:k0,sh:k0});s.position.copy(rest(k0));s.position.z+=.05;closeUp(cl.parts,{g:s},width(t),c);const cold=seg(t,A0+2,A0+4.5);const T0=t<A0+2?t:A0+2+(t-A0-2)*lerp(1,.25,cold);
+   coil.value=1-seg(t,A0+.9,A0+3.4);
+   sp.forEach((e,j)=>{const k=1-seg(t,A0+.1+j*.2,A0+1.1+j*.2);e.visible=k>0;e.scale.setScalar(Math.max(.001,k)*.95)});crumb.visible=t>A0&&t<A0+5;if(crumb.visible){cd.forEach((c,j)=>{const a=t-c.t,k=a<0?0:clamp(a*3)*(1-seg(a,1,3.2))*c.s;o.position.copy(c.p).addScaledVector(c.v,Math.max(0,a)*.3);o.rotation.set(j,a,0);o.scale.setScalar(k);o.updateMatrix();crumb.setMatrixAt(j,o.matrix)});crumb.instanceMatrix.needsUpdate=true}
    for(const p of ps){const k=Math.max(...p.free.map(f=>seg(t,f,f+1.3)));const e=seg(t,Math.min(...p.free),Math.min(...p.free)+.8)*.5+.5*k;const bend=.0045*seg(t,A0+1,A1);p.g.position.set(p.x+p.off[0]*e,1,p.off[2]*e+bend*p.x*p.x);p.g.rotation.set(0,p.off[3]*e-Math.atan(2*bend*p.x),0);const b=(t>p.when[0])+(t>p.when[1]);p.v.forEach((m,i)=>m.visible=i==b);const f=Math.min(...p.when.map(w=>t>w?t-w:9));p.g.scale.setScalar(1+.06*Math.exp(-f*4))}
    sd.forEach((a,i)=>{const w=T0*a[5];q.set(a[0]+Math.sin(w*1.3+a[3])*1.2,a[1]+Math.sin(w*1.7+a[4])*.8,a[2]+Math.cos(w*1.1+a[3])*1.2);if(Math.hypot(q.y-1,q.z)<1.6)q.y+=2.4;o.position.copy(q);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();ox.setMatrixAt(i,o.matrix);for(const e of [0,1]){const an=w*2+a[4]+e*1.82;o.position.set(q.x+Math.cos(an)*.2,q.y+Math.sin(an)*.2,q.z+Math.sin(a[3])*.05);o.updateMatrix();hy.setMatrixAt(i*2+e,o.matrix)}});ox.instanceMatrix.needsUpdate=hy.instanceMatrix.needsUpdate=true},
-  cam(t){cell.updateMatrixWorld(true);const w=width(t),n=near(t,w,w*.73),p=at(0,1,0),k=(w-W1)/(W0-W1);if(t<Z1)p.lerp(V(-3.4,1.1,-1),k);return{t:p.toArray(),d:n.d,w,h:w*.73,far:Math.max(40,w*20)}},
-  labels:[{live:t=>`Average length: about ${(n=>n>100?Math.round(n/10)*10:Math.round(n/5)*5)(55+245*Math.exp(-14*past(t)))} letters`,pos:()=>at(0,1,0),bottom:14,a:t=>seg(t,A0-.6,A0)},{text:'Water breaks the DNA, mostly early on',pos:()=>at(0,1,-13),a:t=>seg(t,A0+.6,A0+1.2)*(1-seg(t,A0+4,A0+4.6))},{text:'In the cold, letters change slowly (red)',pos:()=>at(0,1,-13),a:t=>seg(t,A0+4.8,A0+5.5)*(1-seg(t,Z1-.3,Z1+.1))},{text:'Neighbours stay close as it twists and shears',pos:()=>at(0,1,-480),a:t=>seg(t,END-1,END-.4)}]}}
+  cam(t){cell.updateMatrixWorld(true);const w=width(t),n=near(t,w,w*.73),p=at(0,1,0),k=clamp((w-W1)/(W0-W1));if(t<Z1)p.lerp(V(-3.4,1.1,-1),k);return{t:p.toArray(),d:n.d,w,h:w*.73,far:Math.max(40,w*20)}},
+  labels:[{live:t=>`Average length: about ${(n=>n>100?Math.round(n/10)*10:Math.round(n/5)*5)(55+245*Math.exp(-14*past(t)))} letters`,pos:()=>at(0,1,0),bottom:14,a:t=>seg(t,A0-.6,A0)},{text:'The protein spools break down',pos:()=>at(0,1,-13),a:t=>seg(t,A0-.4,A0+.1)*(1-seg(t,A0+1.5,A0+1.8))},{text:'The DNA loosens, but stays a double helix',pos:()=>at(0,1,-13),a:t=>seg(t,A0+1.8,A0+2.2)*(1-seg(t,A0+3.4,A0+3.7))},{text:'Water breaks the DNA, mostly early on',pos:()=>at(0,1,-13),a:t=>seg(t,A0+3.7,A0+4.1)*(1-seg(t,A0+5.9,A0+6.3))},{text:'In the cold, letters change slowly (red)',pos:()=>at(0,1,-13),a:t=>seg(t,A0+6.4,A0+7)*(1-seg(t,Z1-.3,Z1+.1))},{text:'Neighbours stay close as it twists and shears',pos:()=>at(0,1,-480),a:t=>seg(t,END-1,END-.4)}]}}

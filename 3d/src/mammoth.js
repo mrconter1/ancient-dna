@@ -68,10 +68,11 @@ function locks(g,u,count){
    float w=(.05+.035*aR.z)*mix(.55,1.,smoothstep(.08,.3,L))*(1.-.62*h*h);p+=side*position.x*w+n*(.25-position.x*position.x)*w*.5;
    p.y=max(p.y,.02);p+=stir(aRoot);vRoot=aRoot;vR=aR;vUv=vec2(position.x+.5,h);vN=normalize(normalMatrix*normalize(n+side*position.x*1.1+vec3(0.,.1,0.)));vT=normalize(normalMatrix*t);
    vec4 q=modelViewMatrix*vec4(p,1.);vV=-q.xyz;gl_Position=projectionMatrix*q;}`,
-  fragmentShader:`varying vec3 vRoot,vN,vT,vV;varying vec2 vUv;varying vec4 vR;uniform float uSweep,uRot;uniform vec3 uL;
+  fragmentShader:`varying vec3 vRoot,vN,vT,vV;varying vec2 vUv;varying vec4 vR;uniform float uSweep,uRot;uniform vec3 uL,uWin; // uWin: a round opening in the cheek
+
   float h1(float x){return fract(sin(x*127.1)*43758.5453);}
   ${DECAY}
-  void main(){if(vRoot.y>uSweep)discard;if(uRot>0.&&decay(vRoot)<uRot+.08)discard;
+  void main(){if(vRoot.y>uSweep||(vRoot.z>0.&&distance(vRoot.xy,uWin.xy)<uWin.z))discard;if(uRot>0.&&decay(vRoot)<uRot+.08)discard;
    float h=vUv.y,x=vUv.x*11.+sin(h*7.+vR.y*6.)*.5,k=floor(x),id=h1(k+vR.z*91.),edge=abs(fract(x)-.5),fine=1.-smoothstep(.5,1.3,fwidth(vUv.x*11.));
    if(h>.5+.5*id)discard;if(edge>.5-.42*fine*smoothstep(.25,1.,h)*(1.-.4*id))discard;
    vec3 n=normalize(vN),L=normalize((viewMatrix*vec4(uL,0.)).xyz),E=normalize(vV),t=normalize(vT);
@@ -88,7 +89,7 @@ const cache={};
 export function livingMammoth(quality){
  const shells=quality?13:9,g=cache[quality]||(cache[quality]=skin(quality?.045:.055)),ig=new T.InstancedBufferGeometry();ig.index=g.index;for(const k in g.attributes)ig.setAttribute(k,g.attributes[k]);
  ig.instanceCount=shells;ig.setAttribute('aShell',new T.InstancedBufferAttribute(Float32Array.from({length:shells},(_,i)=>i/(shells-1)),1));
- const u={uT:{value:0},uSweep:{value:9},uWalk:{value:0},uAlive:{value:1},uPh:{value:0},uRot:{value:0},uL:{value:V(.5,.7,.6).normalize()}};
+ const u={uT:{value:0},uSweep:{value:9},uWalk:{value:0},uAlive:{value:1},uPh:{value:0},uRot:{value:0},uWin:{value:V(1.1,2.55,0)},uL:{value:V(.5,.7,.6).normalize()}};
  const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:u,vertexShader:`
   attribute float aLen,aShell;varying vec3 vP,vN,vV;varying float vS,vLen,vC;
   ${STIR}
@@ -101,9 +102,11 @@ export function livingMammoth(quality){
    p+=stir(position);
    vec4 q=modelViewMatrix*vec4(p,1.);vV=-q.xyz;vN=normalize(normalMatrix*normalize(normal+vec3(0.,.12,0.)));gl_Position=projectionMatrix*q;}`,
   fragmentShader:`
-  varying vec3 vP,vN,vV;varying float vS,vLen,vC;uniform float uSweep,uRot;uniform vec3 uL;
+  varying vec3 vP,vN,vV;varying float vS,vLen,vC;uniform float uSweep,uRot;uniform vec3 uL,uWin; // uWin: a round opening in the cheek
+
   float hs(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.72)))*43758.5453);}
   void main(){float edge=uSweep+(hs(floor(vP*26.))-.5)*.22;if(vP.y>edge)discard;
+   if(vP.z>0.&&distance(vP.xy,uWin.xy)<uWin.z)discard;
    if(uRot>0.){vec3 z=vP*3.1;float m=.5+.22*(sin(z.x*1.7+z.y)+sin(z.y*2.1-z.z*1.3)*.7+sin(z.z*2.7+z.x*1.9)*.5)+.12*(hs(floor(vP*30.))-.5);if(m*.8+.1<uRot-(1.-vS)*.12)discard;}
    vec3 g=vP*vec3(74.,44.,74.)+.35*sin(vP.zxy*37.);vec3 c=floor(g),f=fract(g)-.5;float r=hs(c),tip=.55+.45*r;f-=(vec3(hs(c+3.1),hs(c+7.7),hs(c+5.3))-.5)*.5;
    if(vS>.02){if(vS>tip)discard;float w=.62*(1.-vS/tip*.75);if(length(f)>w)discard;}
@@ -134,4 +137,4 @@ export function livingMammoth(quality){
  for(const s of [1,-1])for(const x of [.47,-1.68])for(const a of [-.6,0,.6]){const e=new T.Mesh(ng,nail);e.position.set(x+Math.cos(a)*.265,.06,s*(x>0?.31:.37)+Math.sin(a)*.255);e.scale.set(.6,1.1,1);e.rotation.y=-a;extras.add(e)}
  grp.add(extras);// shadows follow the moving legs and trunk
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});depth.onBeforeCompile=q=>{for(const k of ['uT','uWalk','uPh','uAlive'])q.uniforms[k]=u[k];q.vertexShader=STIR+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=stir(position);')};
- const api={group:grp,skinGeo:g,depth,rot(k){u.uRot.value=k;if(k>.3)extras.children.forEach(e=>e.visible=false)},pose(w,ph,alive=1){u.uWalk.value=w;u.uPh.value=ph;u.uAlive.value=alive;extras.children.forEach(e=>{const b=e.userData.b||(e.userData.b=e.position.clone());if(b.y>1)return;const [x,l]=foot(ph+legPhase(b.x,b.z));e.position.x=b.x+(1-w)*restFoot(b.x,b.z)*.97+w*(x*.98-l*(b.x>-.5?.16:.10));e.position.y=b.y+w*l*.17})},sweep(y,t){u.uSweep.value=y;u.uT.value=t;o.visible=hair.visible=y>0;extras.children.forEach(e=>e.visible=e.position.y<y)}};api.pose(0,0);return api}
+ const api={group:grp,skinGeo:g,depth,win(k){u.uWin.value.z=k;if(k>.38)extras.children.forEach(e=>{if(e.position.y>2.6)e.visible=false})},rot(k){u.uRot.value=k;if(k>.3)extras.children.forEach(e=>e.visible=false)},pose(w,ph,alive=1){u.uWalk.value=w;u.uPh.value=ph;u.uAlive.value=alive;extras.children.forEach(e=>{const b=e.userData.b||(e.userData.b=e.position.clone());if(b.y>1)return;const [x,l]=foot(ph+legPhase(b.x,b.z));e.position.x=b.x+(1-w)*restFoot(b.x,b.z)*.97+w*(x*.98-l*(b.x>-.5?.16:.10));e.position.y=b.y+w*l*.17})},sweep(y,t){u.uSweep.value=y;u.uT.value=t;o.visible=hair.visible=y>0;extras.children.forEach(e=>e.visible=e.position.y<y)}};api.pose(0,0);return api}
