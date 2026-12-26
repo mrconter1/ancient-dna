@@ -4,7 +4,7 @@ export const TAU=Math.PI*2, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), lerp=(
 export const smooth=(a,b,x)=>ease(clamp((x-a)/(b-a)));
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const COL={mam:'#e8963a',bac:'#22a699',oth:'#8f7be8',dmg:'#e5345a',diff:'#3d8bfd',ele:'#8b9aa3'};
-export const BASE={A:'#35c178',C:'#4d97ff',G:'#f0b414',T:'#f0605a'};
+export const BASE={A:'#35c178',C:'#4d97ff',G:'#f0b414',T:"#b57bff"},PAIR={A:'T',T:'A',C:'G',G:'C'};
 const h3=(x,y,z)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,2147483647-1274126177)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 export function noise(x,y=0,z=0){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=ease(x-X),v=ease(y-Y),w=ease(z-Z);
  const l=(k)=>lerp(lerp(h3(X,Y,Z+k),h3(X+1,Y,Z+k),u),lerp(h3(X,Y+1,Z+k),h3(X+1,Y+1,Z+k),u),v);return lerp(l(0),l(1),w)*2-1}
@@ -30,7 +30,7 @@ export function helixGeometry(n,color,dmg=[],o={}){
   if(i<n-jag)tube(arc(0),tr,main);if(i>=jag)tube(arc(G),tr,main);
   const a=pt(i+.5,0),b=pt(i+.5,G),m=a.clone().lerp(b,.5);
   if(bad.has(i)){tube([a,m],.17,dc);ball(i<n/2?a:b,.52,dc)}
-  else{const c1=pal?pal[i]:light;if(i<n-jag)tube([a,m],.11,c1);if(i>=jag)tube([b,m],.11,c1)}
+  else{const c1=pal?pal[i]:light,c2=o.pair?new T.Color(BASE[PAIR[o.seq[i]]]):c1;if(i<n-jag)tube([a,m],o.pair?.15:.11,c1);if(i>=jag)tube([b,m],o.pair?.15:.11,c2)}
   per.push(I.length)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.userData.per=per;return g}
 export const helixMaterial=(o={})=>new T.MeshPhysicalMaterial({vertexColors:true,roughness:.38,clearcoat:.5,clearcoatRoughness:.3,...o});

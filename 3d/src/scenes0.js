@@ -1,6 +1,6 @@
 // The opening: the life, death and decay of the mammoth (left) and of its cells and DNA (right).
 import * as T from 'three';
-import {V,TAU,clamp,lerp,ease,seg,smooth,noise,fbm,rand,COL,helixGeometry,helixMaterial,dots,backdrop,sun} from './util.js';
+import {V,TAU,clamp,lerp,ease,seg,smooth,noise,fbm,rand,COL,BASE,PAIR,helixGeometry,helixMaterial,dots,backdrop,sun} from './util.js';
 import {livingMammoth} from './mammoth.js';
 const std=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.8,...o});
 const SPEED=.85;
@@ -73,10 +73,15 @@ function packing(){const s=new T.Group();
  const strand=(i,ph)=>{const [p,a,b]=at[i],w=i/S/10.5*TAU+ph;return p.clone().addScaledVector(a,Math.cos(w)).addScaledVector(b,Math.sin(w))};
  const m=helixMaterial({vertexColors:false,color:COL.mam});for(const ph of [0,2.35]){const P=[],N=[],I=[],rad=6;let ps=[];for(let i=0;i<=tot;i++)ps.push(strand(i,ph));for(let i=0;i<=tot;i++){const t=ps[Math.min(tot,i+1)].clone().sub(ps[Math.max(0,i-1)]).normalize(),x=ps[i].clone().sub(at[i][0]).normalize(),y=t.clone().cross(x);for(let k=0;k<rad;k++){const a=k/rad*TAU,q=x.clone().multiplyScalar(Math.cos(a)).addScaledVector(y,Math.sin(a));P.push(ps[i].x+q.x*.22,ps[i].y+q.y*.22,ps[i].z+q.z*.22);N.push(q.x,q.y,q.z)}if(i)for(let k=0;k<rad;k++){const l=(k+1)%rad,A=(i-1)*rad,B=i*rad;I.push(A+k,B+k,A+l,A+l,B+k,B+l)}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);const e=new T.Mesh(g,m);e.material.side=T.DoubleSide;s.add(e)}
- const rg=new T.InstancedMesh(new T.CylinderGeometry(.12,.12,1,6),new T.MeshStandardMaterial({color:'#f7d9b0',roughness:.5}),n),mt=new T.Matrix4(),Y=V(0,1,0);for(let i=0;i<n;i++){const a=strand(i*S+1,0),b=strand(i*S+1,2.35),d=b.clone().sub(a),l=d.length();mt.compose(a.lerp(b,.5),new T.Quaternion().setFromUnitVectors(Y,d.normalize()),V(1,l,1));rg.setMatrixAt(i,mt)}s.add(rg);
+ // each pair of letters is a rung in two halves, one colour per letter; the order of the letters is made up
+ const lr=rand(8),gP=[],gL=[],rg=new T.InstancedMesh(new T.CylinderGeometry(.15,.15,1,8),new T.MeshStandardMaterial({roughness:.5}),n*2),mt=new T.Matrix4(),Y=V(0,1,0);for(let i=0;i<n;i++){const l0='ACGT'[lr()*4|0],a=strand(i*S+1,0),b=strand(i*S+1,2.35),d=b.clone().sub(a),l=d.length(),qr=new T.Quaternion().setFromUnitVectors(Y,d.normalize());for(const h of [0,1]){const L=h?PAIR[l0]:l0,c=a.clone().addScaledVector(d,l*(h?.75:.25));mt.compose(c,qr,V(1,l/2,1));rg.setMatrixAt(i*2+h,mt);rg.setColorAt(i*2+h,new T.Color(BASE[L]));if(c.x<-52){gP.push(c.x,c.y,c.z);gL.push('ACGT'.indexOf(L))}}}s.add(rg);
  // the spools: eight proteins in each
  const pg=new T.IcosahedronGeometry(1.95,3);{const p=pg.attributes.position;for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),k=1+fbm(v.x*.9,v.y*.9,v.z*.9)*.35;p.setXYZ(i,v.x*k,v.y*k,v.z*k)}pg.computeVertexNormals()}
  const pr=new T.InstancedMesh(pg,new T.MeshPhysicalMaterial({color:'#a9b7d6',roughness:.45,clearcoat:.4}),K*8);let c=0;for(const p of cen)for(let j=0;j<8;j++){const a=(j%4)/4*TAU+(j>3?.7:0);mt.compose(V(p.x+Math.cos(a)*1.5,p.y+Math.sin(a)*1.5,p.z+(j>3?1.25:-1.25)),new T.Quaternion().setFromEuler(new T.Euler(j,j*2,p.x)),V(.95,.95,.9));pr.setMatrixAt(c++,mt)}s.add(pr);
+ // the letters themselves, written on the rungs; they fade in when the camera is close
+ const cv=document.createElement('canvas');cv.width=512;cv.height=128;{const x=cv.getContext('2d');x.font='800 108px system-ui,"Segoe UI",Roboto,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=20;[...'ACGT'].forEach((l,i)=>{x.strokeStyle='#0c171e';x.strokeText(l,64+i*128,68);x.fillStyle='#fff';x.fillText(l,64+i*128,68)})}
+ const gg=new T.InstancedBufferGeometry();{const q=new T.PlaneGeometry(1,1);gg.index=q.index;gg.setAttribute('position',q.attributes.position);gg.setAttribute('uv',q.attributes.uv)}gg.setAttribute('aP',new T.InstancedBufferAttribute(new Float32Array(gP),3));gg.setAttribute('aL',new T.InstancedBufferAttribute(new Float32Array(gL),1));gg.instanceCount=gL.length;
+ const glyph=new T.Mesh(gg,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uM:{value:new T.CanvasTexture(cv)},uA:{value:0},uS:{value:.0028}},vertexShader:'attribute vec3 aP;attribute float aL;uniform float uS;varying vec2 vU;void main(){vU=vec2((uv.x+aL)*.25,uv.y);vec4 p=modelViewMatrix*vec4(aP,1.);p.xyz+=vec3(position.xy*.4,.24)*uS;gl_Position=projectionMatrix*p;}',fragmentShader:'uniform sampler2D uM;uniform float uA;varying vec2 vU;void main(){vec4 c=texture2D(uM,vU);if(c.a*uA<.02)discard;gl_FragColor=vec4(c.rgb,c.a*uA);}'}));glyph.frustumCulled=false;glyph.visible=false;s.add(glyph);
  // places where an enzyme can cut: on the thread between two spools
  const cuts=[2,3,4].map(i=>{const mid=cen[i].clone().add(cen[i+1]).multiplyScalar(.5);let b=null,bd=9e9;for(const [p] of at){const d=p.distanceTo(mid);if(d<bd){bd=d;b=p}}return b.clone()}),uX={value:cuts.map(p=>new T.Vector4(p.x,p.y,p.z,0))};
  for(const q of new Set(s.children.slice(0,3).map(e=>e.material))){const mk=q.onBeforeCompile;q.onBeforeCompile=(e,g)=>{mk.call(q,e,g);e.uniforms.uX=uX;e.vertexShader='varying vec3 vP;\n'+e.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -85,25 +90,25 @@ function packing(){const s=new T.Group();
   #else
   vP=position;
   #endif`);e.fragmentShader='uniform vec4 uX[3];varying vec3 vP;\n'+e.fragmentShader.replace('#include <color_fragment>','for(int i=0;i<3;i++)if(distance(vP,uX[i].xyz)<uX[i].w)discard;\n#include <color_fragment>')};q.customProgramCacheKey=()=>'cut'+q.type}
- return{g:s,spool:cen[4],line:V(3.5,13.4,0),cuts,uX,pg}}
+ return{g:s,spool:cen[4],line:V(3.5,13.4,0),cuts,uX,pg,glyph}}
 const SC=.0028,pack=cl=>{const p=cl.parts;if(!p.pk){const pk=p.pk=packing();pk.g.scale.setScalar(SC);pk.g.position.copy(p.front).add(V(-7*SC,0,0));p.th.add(pk.g)}return p.pk};
-const closeUp=(p,pk,w,c)=>{const dist=Math.max(w/2/c.aspect,w*.365)/Math.tan(Math.PI/12),o=clamp(Math.log(.75/w)/Math.log(.75/.29));p.open.value=o*1.1;pk.g.visible=o>0;p.s.fog.near=Math.min(45,dist*2.1);p.s.fog.far=Math.min(95,dist*7);return o};
+const closeUp=(p,pk,w,c)=>{const dist=Math.max(w/2/c.aspect,w*.365)/Math.tan(Math.PI/12),o=clamp(Math.log(.75/w)/Math.log(.75/.29));p.open.value=o*1.1;pk.g.visible=o>0;p.s.fog.near=clamp(dist*2.1,.21,45);p.s.fog.far=clamp(dist*7,.7,95);return o};
 
 
 /* From the single lit chromosome into its thread, down to the spools and the letters, only inwards.
    The packed DNA really sits inside the thread; the surface of the thread gives way to it as the camera gets close. */
-export function dive(R,cl){const {s,cell,state}=cl.parts,pk=pack(cl),at=(x,y,z=0)=>pk.g.localToWorld(V(x,y,z)),W0=3.9,W1=.27,W2=.05,ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k)),width=t=>t<8.6?ln(W0,W1,seg(t,.8,5.4)):ln(W1,W2,seg(t,8.6,11.6));
- return{scene:s,update(t,c){state(t,{m:0,cut:0,sag:0,b:0,set:1,one:1});for(const v of pk.uX.value)v.w=0;closeUp(cl.parts,pk,width(t),c)},
+export function dive(R,cl){const {s,cell,state}=cl.parts,pk=pack(cl),at=(x,y,z=0)=>pk.g.localToWorld(V(x,y,z)),W0=3.9,W1=.27,W2=.019,ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k)),width=t=>t<8.6?ln(W0,W1,seg(t,.8,5.4)):ln(W1,W2,seg(t,8.6,12));
+ return{scene:s,update(t,c){state(t,{m:0,cut:0,sag:0,b:0,set:1,one:1});for(const v of pk.uX.value)v.w=0;closeUp(cl.parts,pk,width(t),c);const a=seg(t,10.8,11.8);pk.glyph.visible=a>0;pk.glyph.material.uniforms.uA.value=a},
   cam(t){cell.updateMatrixWorld(true);const w=width(t),p=at(-62,-4).lerp(at(7,0),smooth(.07,.24,w)).lerp(V(-3.25,1.3,-.9),clamp((w-W1)/(W0-W1)));return{t:p.toArray(),d:[-.2+Math.sin(t*.16)*.12,-.12,1],w,h:w*.8,far:Math.max(40,w*20)}},
   labels:[{text:'Into one chromosome',pos:V(-3.25,2.6,-.9),a:t=>seg(t,.3,.8)*(1-seg(t,2,2.5))},
    {text:'Protein spool',pos:()=>at(14,-24),to:()=>at(...pk.spool.toArray()),a:t=>seg(t,5.2,5.8)*(1-seg(t,8.4,8.8))},{text:'A long, unbroken DNA thread',pos:()=>at(7,25),to:()=>at(...pk.line.toArray()),a:t=>seg(t,6,6.6)*(1-seg(t,8.4,8.8))},
-   {text:'Two strands, joined by pairs of letters',pos:()=>at(-62,2.2),a:t=>seg(t,11.4,12)}]}}
+   {text:'Two strands, joined by pairs of letters',pos:()=>at(-62,-1.4),a:t=>seg(t,11.6,12.1)*(1-seg(t,13.8,14.2))},{text:'A pairs with T, and C pairs with G',pos:()=>at(-62,-1.4),a:t=>seg(t,14.3,14.8)}]}}
 
 /* The enzymes at work: zoom in to the thread, where cuts open small gaps between the spools, and out again. Then the tangle sags as one. */
 export function snip(R,cl){const {s,cell,state,eg}=cl.parts,pk=pack(cl),em=new T.MeshPhysicalMaterial({color:'#bfe08a',roughness:.45,clearcoat:.3}),W0=11.5,W1=.17,CT=[5.4,6.3,7.2];
  const ez=pk.cuts.map((c,i)=>{const e=new T.Mesh(eg,em);e.scale.setScalar(13);pk.g.add(e);return{e,c,off:V([-9,4,12][i],[17,-19,16][i],8)}});
  const at=(x,y,z=0)=>pk.g.localToWorld(V(x,y,z)),ln=(a,b,k)=>Math.exp(lerp(Math.log(a),Math.log(b),k)),width=t=>t<9.4?ln(W0,W1,seg(t,.6,4.4)):ln(W1,W0,seg(t,9.4,12.4)),mid=pk.cuts[1];
- return{scene:s,update(t,c){const w=width(t);state(t,{cut:seg(t,9.8,12.3),sag:seg(t,12.4,15.4),b:0,e:clamp((w-3)/5)*(1-seg(t,13,15))});const o=closeUp(cl.parts,pk,w,c);
+ return{scene:s,update(t,c){const w=width(t);state(t,{cut:seg(t,9.8,12.3),sag:seg(t,12.4,15.4),b:0,e:clamp((w-3)/5)*(1-seg(t,13,15))});const o=closeUp(cl.parts,pk,w,c);pk.glyph.visible=false;
    ez.forEach(({e,c,off},i)=>{const q=CT[i],near=seg(t,q-1.5,q-.2)*(1-seg(t,q+.35,q+1.8));pk.uX.value[i].w=1.6*seg(t,q-.1,q+.5);e.visible=o>0;e.position.copy(c).addScaledVector(off,1-near).add(V(0,off.y>0?2.2:-2.2,1.2));e.rotation.set(t*.5+i,t*.4,i*2)})},
   cam(t){cell.updateMatrixWorld(true);const w=width(t),p=at(mid.x,mid.y).lerp(V(-3.4,1.1,-1),(w-W1)/(W0-W1));return{t:p.toArray(),d:[-.22+Math.sin(t*.16)*.16,-.16+Math.sin(t*.13)*.08,1],w,h:w*.73,far:Math.max(40,w*20)}},
   labels:[{text:'An enzyme cuts between the spools',pos:()=>at(mid.x,mid.y+19),to:()=>ez[1].e.getWorldPosition(V()),a:t=>seg(t,4.6,5.2)*(1-seg(t,7,7.4))},{text:'The cut ends stay close together',pos:()=>at(mid.x,mid.y+19),to:()=>at(mid.x,mid.y),a:t=>seg(t,7.7,8.3)*(1-seg(t,9.5,9.9))},{text:'The tangle sags, twists and shears',pos:V(-3.4,4.3,0),a:t=>seg(t,12.6,13.3)}]}}
@@ -121,10 +126,10 @@ export function ages(R,cl){const {s:sc,cell,state,near,rest}=cl.parts,s=new T.Gr
   transformed=vec3(bs*4.3/bk-position.z*bs-uX,position.y+uB*(position.x+uX)*.095,(1.-bc)*4.3/bk-4.3*uB+position.z*bc);`)};return m};
  const pg=pack(cl).pg,spM=new T.MeshPhysicalMaterial({color:'#a9b7d6',roughness:.45,clearcoat:.4}),sp=Array.from({length:8},(_,j)=>{const e=new T.Mesh(pg,spM),a=(j%4)/4*TAU+(j>3?.7:0);e.position.set(Math.cos(a)*1.5,1+(j>3?1.25:-1.25),Math.sin(a)*1.5);e.rotation.set(j,j*2,0);s.add(e);return e});
  const NB=90,crumb=new T.InstancedMesh(new T.IcosahedronGeometry(.42,1),spM,NB),cd=Array.from({length:NB},(_,j)=>({p:sp[j%8].position.clone().add(V(r()-.5,r()-.5,r()-.5).multiplyScalar(2.6)),v:V(r()-.5,r()*.6,r()-.5).multiplyScalar(9),t:A0+.1+(j%8)*.2+r()*.5,s:.5+r()*.7}));crumb.frustumCulled=false;s.add(crumb);
- const ps=len.map((n,i)=>{const hm=mat((st+n/2-65)*.34),g=new T.Group(),mk=d=>{const e=new T.Mesh(helixGeometry(n,COL.mam,d,{rad:6,tr:.24}),hm);g.add(e);return e},v=[mk([]),mk([bad[i][0]]),mk(bad[i])];const x=(st+n/2-65)*.34;st+=n;s.add(g);const off=[[-1.3,0,0,.03],[-.45,0,.12,-.02],[.4,0,-.1,.03],[1.25,0,.08,-.03]][i];return{g,v,x,off,free:[cut[i-1]?.[1],cut[i]?.[1]].filter(Boolean),when:when[i]}});
+ const ps=len.map((n,i)=>{const hm=mat((st+n/2-65)*.34),g=new T.Group(),seq=Array.from({length:n},()=>'ACGT'[r()*4|0]),mk=d=>{const e=new T.Mesh(helixGeometry(n,COL.mam,d,{rad:6,tr:.24,seq,pair:true}),hm);g.add(e);return e},v=[mk([]),mk([bad[i][0]]),mk(bad[i])];const x=(st+n/2-65)*.34;st+=n;s.add(g);const off=[[-1.3,0,0,.03],[-.45,0,.12,-.02],[.4,0,-.1,.03],[1.25,0,.08,-.03]][i];return{g,v,x,off,free:[cut[i-1]?.[1],cut[i]?.[1]].filter(Boolean),when:when[i]}});
  // water: one oxygen and two hydrogens
  const W=R.hi?150:100,ox=new T.InstancedMesh(new T.SphereGeometry(.17,12,8),new T.MeshPhysicalMaterial({color:'#e2574c',roughness:.3,clearcoat:.6}),W),hy=new T.InstancedMesh(new T.SphereGeometry(.11,10,8),new T.MeshPhysicalMaterial({color:'#f4f8fa',roughness:.3}),W*2),sd=Array.from({length:W},()=>[(r()-.5)*52,-.8+r()*9,-9+r()*18,r()*TAU,r()*TAU,.6+r()]),q=V();ox.frustumCulled=hy.frustumCulled=false;s.add(ox,hy);
- return{scene:sc,update(t,c){const k0=past(t);state(t,{gap:lerp(.02,.034,k0),loss:lerp(.12,.45,k0),d:k0,sh:k0});s.position.copy(rest(k0));s.position.z+=.05;closeUp(cl.parts,{g:s},width(t),c);const cold=seg(t,A0+2,A0+4.5);const T0=t<A0+2?t:A0+2+(t-A0-2)*lerp(1,.25,cold);
+ return{scene:sc,update(t,c){const k0=past(t);state(t,{gap:lerp(.02,.034,k0),loss:lerp(.12,.45,k0),d:k0,sh:k0,hue:.15});s.position.copy(rest(k0));s.position.z+=.05;closeUp(cl.parts,{g:s},width(t),c);const cold=seg(t,A0+2,A0+4.5);const T0=t<A0+2?t:A0+2+(t-A0-2)*lerp(1,.25,cold);
    coil.value=1-seg(t,A0+.9,A0+3.4);
    sp.forEach((e,j)=>{const k=1-seg(t,A0+.1+j*.2,A0+1.1+j*.2);e.visible=k>0;e.scale.setScalar(Math.max(.001,k)*.95)});crumb.visible=t>A0&&t<A0+5;if(crumb.visible){cd.forEach((c,j)=>{const a=t-c.t,k=a<0?0:clamp(a*3)*(1-seg(a,1,3.2))*c.s;o.position.copy(c.p).addScaledVector(c.v,Math.max(0,a)*.3);o.rotation.set(j,a,0);o.scale.setScalar(k);o.updateMatrix();crumb.setMatrixAt(j,o.matrix)});crumb.instanceMatrix.needsUpdate=true}
    for(const p of ps){const k=Math.max(...p.free.map(f=>seg(t,f,f+1.3)));const e=seg(t,Math.min(...p.free),Math.min(...p.free)+.8)*.5+.5*k;const bend=.0045*seg(t,A0+1,A1);p.g.position.set(p.x+p.off[0]*e,1,p.off[2]*e+bend*p.x*p.x);p.g.rotation.set(0,p.off[3]*e-Math.atan(2*bend*p.x),0);const b=(t>p.when[0])+(t>p.when[1]);p.v.forEach((m,i)=>m.visible=i==b);const f=Math.min(...p.when.map(w=>t>w?t-w:9));p.g.scale.setScalar(1+.06*Math.exp(-f*4))}
