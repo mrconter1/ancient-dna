@@ -33,7 +33,7 @@ Could the full genome then be put together, including the long repeated stretche
 
 | The scan zooms in to every single piece | The same stretch of DNA in five cells |
 |---|---|
-| ![Short coloured pieces of DNA lying in a tangle on a bone, with one piece pointed out](docs/pieces.jpg) | ![Five copies of the same looping DNA stretch, each broken and bent differently and with some pieces missing](docs/five-cells.jpg) |
+| ![Short coloured pieces of DNA lying in a tangle on a bone, with one piece pointed out](docs/pieces.jpg) | ![Five copies of the same looping DNA stretch, each broken and bent differently, with a ring around the same two neighbouring pieces in every copy](docs/five-cells.jpg) |
 | **Very many cells hold the same stretch** | **Laid on top of each other, the signal appears** |
 | ![A dark space filled with thousands of small coloured copies](docs/many-cells.jpg) | ![A blurred coloured band with one clear DNA thread through its middle](docs/signal.jpg) |
 

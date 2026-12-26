@@ -36,7 +36,7 @@ const S=[
  // The second part: a thought experiment by Rasmus
  [today,'This is how it is done today','You get the letters of many short pieces, about 55 letters long on average in one real mammoth, broken at random places. But grinding throws away where each piece lay and which way it was turned.',9,[N]],
  [scan,'What if nothing had to be ground up?','Imagine a magical scanner. It scans every cell, knows exactly how every piece of DNA lies and reads all its letters, and the computer has no limits. Nothing like it exists.',15,[N]],
- [fiveCells,'Every cell holds the same DNA','This is one short stretch, taken from five cells. Each copy is broken in different places, bent in its own way and has lost some pieces, but they still look alike.',7,[N]],
+ [fiveCells,'Every cell holds the same DNA','This is one short stretch, taken from five cells. Each copy is broken, bent and has lost pieces in its own way. The rings mark the same two neighbours, which still lie close in all five.',8,[N]],
  [manyCells,'With very many cells, a clear signal appears','If two pieces lie fairly close to each other again and again, in billions of cells, they were probably joined. What is random in each cell cancels out. This is a small simulation of an example shape.',14.5,[N]],
  [whole,'In theory, the whole genome comes out','The same is done for every stretch, with both the copy from the mother and the copy from the father. It fails if a part is gone from every cell, or if the pieces are fully mixed in nearly all of them.',10.5,[K]]];
 let R,ren,cam,cur=0,t=0,last=0,frozen=false,ready=false,W=1,H=1,built=[],yaw=0,pitch=0,drag=null,pr=1,slow=0,fast=0;
